@@ -1,0 +1,73 @@
+import Image from "next/image";
+import Link from "next/link";
+import { MapPin, ArrowUpRight } from "lucide-react";
+
+export interface MenuItem {
+  _id: string;
+  itemName: string;
+  category: string;
+  description: string;
+  price: number;
+  location: string;
+  images: string[];
+  vendorId: string;
+}
+
+interface MenuCardProps {
+  item: MenuItem;
+}
+
+export default function MenuCard({ item }: MenuCardProps) {
+  return (
+    <article className="group overflow-hidden rounded-2xl border border-[#eee2d5] bg-white transition hover:-translate-y-1 hover:shadow-xl dark:border-[#51443a] dark:bg-[#382820]">
+      <div className="relative aspect-4/3 overflow-hidden bg-[#fff1df] dark:bg-[#49372c]">
+        {item.images?.[0] ? (
+          <Image
+            src={item.images[0]}
+            alt={item.itemName}
+            fill
+            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+            className="object-cover transition duration-500 group-hover:scale-105"
+          />
+        ) : (
+          <div className="flex h-full items-center justify-center text-sm text-[#786f67] dark:text-[#c7b8a9]">
+            No image available
+          </div>
+        )}
+      </div>
+
+      <div className="p-5">
+        <span className="rounded-full bg-[#fff1df] px-3 py-1 text-xs font-semibold text-[#c92f24] dark:bg-[#49372c] dark:text-[#ffad65]">
+          {item.category}
+        </span>
+
+        <h2 className="mt-3 text-lg font-bold text-[#29231f] dark:text-[#fffaf3]">
+          {item.itemName}
+        </h2>
+
+        <p className="mt-2 line-clamp-2 min-h-10 text-sm text-[#786f67] dark:text-[#c7b8a9]">
+          {item.description}
+        </p>
+
+        <div className="mt-4 flex items-center justify-between gap-3">
+          <span className="flex items-center gap-1 text-sm text-[#786f67] dark:text-[#c7b8a9]">
+            <MapPin size={15} />
+            {item.location}
+          </span>
+
+          <span className="text-lg font-bold text-[#c92f24] dark:text-[#ffad65]">
+            ৳{item.price}
+          </span>
+        </div>
+
+        <Link
+          href={`/menu/${item._id}`}
+          className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-[#c92f24] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#a9231b]"
+        >
+          View Details
+          <ArrowUpRight size={16} />
+        </Link>
+      </div>
+    </article>
+  );
+}
