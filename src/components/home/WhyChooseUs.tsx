@@ -80,7 +80,7 @@ export default function WhyChooseUs() {
         </div>
 
         {/* Right: Features */}
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2 pt-55">
           {features.map((feature, index) => {
             const Icon = feature.icon;
 
