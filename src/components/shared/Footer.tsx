@@ -1,3 +1,4 @@
+
 import Link from "next/link";
 import { Mail, MapPin, Phone } from "lucide-react";
 import { SiFacebook, SiInstagram, SiX } from "@icons-pack/react-simple-icons";
@@ -12,7 +13,7 @@ const quickLinks = [
 
 export default function Footer() {
   return (
-    <footer className="bg-[#29231f] text-white">
+    <footer className="bg-[#29231f] text-white transition-colors dark:bg-[#171310]">
       <div className="mx-auto grid max-w-7xl gap-12 px-5 py-14 sm:grid-cols-2 lg:grid-cols-4 lg:px-8">
         {/* Brand */}
         <div>
@@ -49,7 +50,7 @@ export default function Footer() {
               href="https://twitter.com"
               target="_blank"
               rel="noreferrer"
-              aria-label="Twitter"
+              aria-label="X"
               className="rounded-full bg-white/10 p-2.5 transition hover:bg-[#c92f24]"
             >
               <SiX size={18} />
@@ -110,7 +111,7 @@ export default function Footer() {
       </div>
 
       <div className="border-t border-white/10 px-5 py-6 text-center text-xs text-white/40">
-       © <CurrentYear /> PizzaHub. All rights reserved.
+        © <CurrentYear /> PizzaHub. All rights reserved.
       </div>
     </footer>
   );
