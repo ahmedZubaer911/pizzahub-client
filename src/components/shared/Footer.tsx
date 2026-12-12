@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Mail, MapPin, Phone } from "lucide-react";
 import { SiFacebook, SiInstagram, SiX } from "@icons-pack/react-simple-icons";
+import CurrentYear from "./CurrentYear";
 
 const quickLinks = [
   { label: "Home", href: "/" },
@@ -109,7 +110,7 @@ export default function Footer() {
       </div>
 
       <div className="border-t border-white/10 px-5 py-6 text-center text-xs text-white/40">
-       © 2026 PizzaHub. All rights reserved.
+       © <CurrentYear /> PizzaHub. All rights reserved.
       </div>
     </footer>
   );
