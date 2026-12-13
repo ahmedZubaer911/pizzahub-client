@@ -2,7 +2,15 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Plus, RefreshCw, UtensilsCrossed, MapPin, Tag } from "lucide-react";
+import {
+  Plus,
+  RefreshCw,
+  UtensilsCrossed,
+  MapPin,
+  Tag,
+  Pencil,
+  Trash2,
+} from "lucide-react";
 import Image from "next/image";
 
 interface MenuItem {
@@ -31,6 +39,7 @@ export default function VendorMenuPage() {
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const fetchMenuItems = async () => {
     try {
@@ -66,6 +75,47 @@ export default function VendorMenuPage() {
       setError(err instanceof Error ? err.message : "Something went wrong.");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    const confirmed = window.confirm(
+      "Are you sure you want to delete this menu item? This action cannot be undone.",
+    );
+
+    if (!confirmed) return;
+
+    try {
+      setDeletingId(id);
+
+      const tokenResponse = await fetch(`${API_URL}/api/auth/token`, {
+        credentials: "include",
+      });
+
+      const tokenData = await tokenResponse.json();
+
+      if (!tokenResponse.ok || !tokenData.token) {
+        throw new Error("Authentication failed. Please sign in again.");
+      }
+
+      const response = await fetch(`${API_URL}/api/menu/${id}`, {
+        method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${tokenData.token}`,
+        },
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.message || "Failed to delete menu item.");
+      }
+
+      await fetchMenuItems();
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Something went wrong.");
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -256,6 +306,26 @@ export default function VendorMenuPage() {
                       <MapPin size={14} />
                       {item.location}
                     </span>
+                  </div>
+                  {/* Edit and Delete Actions */}
+                  <div className="mt-5 flex gap-3">
+                    <Link
+                      href={`/dashboard/vendor/menu/edit/${item._id}`}
+                      className="flex flex-1 items-center justify-center gap-2 rounded-full border border-[#eee2d5] px-4 py-2.5 text-sm font-bold text-[#29231f] transition hover:border-[#c92f24] hover:text-[#c92f24] dark:border-[#51443a] dark:text-[#fffaf3] dark:hover:border-[#ffad65] dark:hover:text-[#ffad65]"
+                    >
+                      <Pencil size={15} />
+                      Edit
+                    </Link>
+
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(item._id)}
+                      disabled={deletingId === item._id}
+                      className="flex flex-1 items-center justify-center gap-2 rounded-full border border-red-200 px-4 py-2.5 text-sm font-bold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-red-900 dark:text-red-400 dark:hover:bg-red-950/30"
+                    >
+                      <Trash2 size={15} />
+                      {deletingId === item._id ? "Deleting..." : "Delete"}
+                    </button>
                   </div>
                 </div>
               </div>
