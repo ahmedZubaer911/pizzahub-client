@@ -9,12 +9,14 @@ import {
   LogOut,
   Menu,
   ShoppingBag,
+  ShoppingCart,
   Store,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
 import ThemeToggle from "./ThemeToggle";
 import { authClient } from "@/lib/auth-client";
+import { useCart } from "@/context/CartContext";
 
 const navigation = [
   { label: "Home", href: "/" },
@@ -24,6 +26,7 @@ const navigation = [
 export default function Navbar() {
   const router = useRouter();
   const { data: session, isPending } = authClient.useSession();
+  const { cartCount } = useCart();
 
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -50,7 +53,11 @@ export default function Navbar() {
             href: "/dashboard/vendor",
             icon: LayoutDashboard,
           },
-          { label: "My Menu", href: "/dashboard/vendor/menu", icon: Store },
+          {
+            label: "My Menu",
+            href: "/dashboard/vendor/menu",
+            icon: Store,
+          },
           {
             label: "My Orders",
             href: "/dashboard/vendor/orders",
@@ -90,7 +97,9 @@ export default function Navbar() {
 
       setDropdownOpen(false);
       setMobileMenuOpen(false);
+
       toast.success("Signed out successfully!");
+
       router.push("/");
       router.refresh();
     } catch (error) {
@@ -106,24 +115,24 @@ export default function Navbar() {
 
   return (
     <header className="sticky top-0 z-50 border-b border-[#eee2d5] bg-[#fffaf3]/95 backdrop-blur-md transition-colors dark:border-[#51443a] dark:bg-[#211b18]/95">
-      <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-5 lg:px-8">
+      <div className="mx-auto flex h-20 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         {/* Logo */}
         <Link
           href="/"
           onClick={closeMobileMenu}
-          className="flex items-center gap-2"
+          className="flex shrink-0 items-center gap-2"
         >
-          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#c92f24] text-2xl">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#c92f24] text-2xl sm:h-11 sm:w-11">
             🍕
           </span>
 
-          <span className="text-2xl font-extrabold tracking-tight text-[#29231f] dark:text-[#fffaf3]">
+          <span className="text-xl font-extrabold tracking-tight text-[#29231f] sm:text-2xl dark:text-[#fffaf3]">
             Pizza<span className="text-[#c92f24] dark:text-[#f49a36]">Hub</span>
           </span>
         </Link>
 
         {/* Desktop Navigation */}
-        <nav className="hidden items-center gap-9 lg:flex">
+        <nav className="hidden items-center gap-6 lg:flex xl:gap-9">
           {navigation.map((item) => (
             <Link
               key={item.href}
@@ -135,11 +144,31 @@ export default function Navbar() {
           ))}
         </nav>
 
-        {/* Authentication */}
-        <div className="flex items-center gap-3">
+        {/* Right Side Controls */}
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          {/* Shopping Cart */}
+          <Link
+            href="/cart"
+            className="relative rounded-full p-2 text-[#29231f] transition hover:bg-[#fff1df] dark:text-[#fffaf3] dark:hover:bg-[#49372c]"
+            aria-label={`Shopping cart with ${cartCount} items`}
+          >
+            <ShoppingCart size={22} />
+
+            {cartCount > 0 && (
+              <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#c92f24] px-1 text-[10px] font-bold text-white">
+                {cartCount}
+              </span>
+            )}
+          </Link>
+
+          {/* Theme Toggle - Always Visible */}
+          <ThemeToggle />
+
+          {/* Authentication */}
           {isPending ? (
-            <div className="h-10 w-24 animate-pulse rounded-full bg-[#eee2d5] dark:bg-[#51443a]" />
+            <div className="hidden h-10 w-24 animate-pulse rounded-full bg-[#eee2d5] lg:block dark:bg-[#51443a]" />
           ) : user ? (
+            /* Desktop Profile Dropdown */
             <div className="relative hidden lg:block">
               <button
                 type="button"
@@ -159,18 +188,22 @@ export default function Navbar() {
 
               {dropdownOpen && (
                 <div className="absolute right-0 top-14 w-60 overflow-hidden rounded-2xl border border-[#eee2d5] bg-white py-2 shadow-xl dark:border-[#51443a] dark:bg-[#30241e]">
+                  {/* Profile Information */}
                   <div className="border-b border-[#eee2d5] px-4 py-3 dark:border-[#51443a]">
                     <p className="truncate text-sm font-bold text-[#29231f] dark:text-[#fffaf3]">
                       {user.name}
                     </p>
+
                     <p className="truncate text-xs text-[#786f67] dark:text-[#c7b8a9]">
                       {user.email}
                     </p>
+
                     <span className="mt-2 inline-block rounded-full bg-[#fff1df] px-2.5 py-1 text-xs font-semibold capitalize text-[#c92f24] dark:bg-[#49372c] dark:text-[#ffad65]">
                       {role || "customer"}
                     </span>
                   </div>
 
+                  {/* Dashboard Links */}
                   {dashboardLinks.map((item) => {
                     const Icon = item.icon;
 
@@ -187,14 +220,7 @@ export default function Navbar() {
                     );
                   })}
 
-                  {/* Appearance */}
-                  <div className="flex items-center justify-between border-t border-[#eee2d5] px-4 py-3 dark:border-[#51443a]">
-                    <span className="text-sm font-semibold text-[#625951] dark:text-[#d1c5ba]">
-                      Appearance
-                    </span>
-                    <ThemeToggle />
-                  </div>
-
+                  {/* Sign Out */}
                   <button
                     type="button"
                     onClick={handleSignOut}
@@ -208,6 +234,7 @@ export default function Navbar() {
               )}
             </div>
           ) : (
+            /* Desktop Authentication Links */
             <div className="hidden items-center gap-5 lg:flex">
               <Link
                 href="/login"
@@ -225,19 +252,20 @@ export default function Navbar() {
             </div>
           )}
 
-          {/* Mobile Menu Button */}
+          {/* Mobile / Tablet Menu Button */}
           <button
             type="button"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             className="rounded-lg p-2 text-[#29231f] transition hover:bg-[#fff1df] dark:text-[#fffaf3] dark:hover:bg-[#49372c] lg:hidden"
             aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+            aria-expanded={mobileMenuOpen}
           >
             {mobileMenuOpen ? <X size={23} /> : <Menu size={23} />}
           </button>
         </div>
       </div>
 
-      {/* Mobile Navigation */}
+      {/* Mobile / Tablet Navigation */}
       {mobileMenuOpen && (
         <div className="border-t border-[#eee2d5] bg-[#fffaf3] px-5 py-5 dark:border-[#51443a] dark:bg-[#211b18] lg:hidden">
           {/* Profile Information */}
@@ -251,9 +279,11 @@ export default function Navbar() {
                 <p className="truncate font-bold text-[#29231f] dark:text-[#fffaf3]">
                   {user.name}
                 </p>
+
                 <p className="truncate text-xs text-[#786f67] dark:text-[#c7b8a9]">
                   {user.email}
                 </p>
+
                 <span className="mt-1 inline-block rounded-full bg-[#fff1df] px-2.5 py-1 text-xs font-semibold capitalize text-[#c92f24] dark:bg-[#49372c] dark:text-[#ffad65]">
                   {role || "customer"}
                 </span>
@@ -273,6 +303,16 @@ export default function Navbar() {
                 {item.label}
               </Link>
             ))}
+
+            {/* Mobile Cart Link */}
+            <Link
+              href="/cart"
+              onClick={closeMobileMenu}
+              className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-[#625951] transition hover:bg-[#fff1df] hover:text-[#c92f24] dark:text-[#d1c5ba] dark:hover:bg-[#49372c] dark:hover:text-[#ffad65]"
+            >
+              <ShoppingCart size={18} />
+              Shopping Cart ({cartCount})
+            </Link>
           </nav>
 
           {/* Account Options */}
@@ -296,27 +336,19 @@ export default function Navbar() {
             </div>
           )}
 
-          {/* Appearance */}
-          <div className="mt-3 flex items-center justify-between border-t border-[#eee2d5] px-4 py-4 dark:border-[#51443a]">
-            <span className="text-sm font-semibold text-[#625951] dark:text-[#d1c5ba]">
-              Appearance
-            </span>
-            <ThemeToggle />
-          </div>
-
           {/* Sign Out / Authentication */}
           {!isPending && user ? (
             <button
               type="button"
               onClick={handleSignOut}
               disabled={signingOut}
-              className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-red-600 transition hover:bg-red-50 disabled:opacity-50 dark:hover:bg-[#49302a]"
+              className="mt-3 flex w-full items-center gap-3 rounded-xl border-t border-[#eee2d5] px-4 py-4 text-sm font-semibold text-red-600 transition hover:bg-red-50 disabled:opacity-50 dark:border-[#51443a] dark:hover:bg-[#49302a]"
             >
               <LogOut size={17} />
               {signingOut ? "Signing out..." : "Sign Out"}
             </button>
           ) : !isPending ? (
-            <div className="flex flex-col gap-3 border-t border-[#eee2d5] pt-3 dark:border-[#51443a]">
+            <div className="mt-3 flex flex-col gap-3 border-t border-[#eee2d5] pt-4 dark:border-[#51443a]">
               <Link
                 href="/login"
                 onClick={closeMobileMenu}

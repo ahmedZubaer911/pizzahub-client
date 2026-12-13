@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Search, SlidersHorizontal, Pizza } from "lucide-react";
+import Link from "next/link";
+import { Search, SlidersHorizontal, Pizza, ShoppingCart } from "lucide-react";
 import MenuCard, { MenuItem } from "./MenuCard";
+import { useCart } from "@/context/CartContext";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -12,9 +14,13 @@ export default function MenuBrowser() {
   const [category, setCategory] = useState("");
   const [location, setLocation] = useState("");
   const [sort, setSort] = useState("");
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [cartMessage, setCartMessage] = useState("");
+  const { addToCart, cartCount } = useCart();
 
+  // Fetch approved menu items
   useEffect(() => {
     const fetchMenuItems = async () => {
       try {
@@ -48,6 +54,13 @@ export default function MenuBrowser() {
     fetchMenuItems();
   }, [search, category, location, sort]);
 
+  // Add an item to the cart
+  const handleAddToCart = (item: MenuItem) => {
+    setCartMessage("");
+    addToCart(item);
+    setCartMessage(`${item.itemName} added to cart.`);
+  };
+
   return (
     <section className="min-h-screen bg-[#fffaf3] px-4 py-12 transition-colors dark:bg-[#211b18] sm:px-6 lg:px-8">
       <div className="mx-auto max-w-7xl">
@@ -66,6 +79,24 @@ export default function MenuBrowser() {
           </p>
         </div>
 
+        {/* Cart Link */}
+        <div className="mb-6 flex justify-end">
+          <Link
+            href="/cart"
+            className="inline-flex items-center gap-2 rounded-full bg-[#c92f24] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#a9231b]"
+          >
+            <ShoppingCart size={18} />
+            View Cart ({cartCount})
+          </Link>
+        </div>
+
+        {/* Cart Message */}
+        {cartMessage && (
+          <p className="mb-5 text-right text-sm font-semibold text-green-600 dark:text-green-400">
+            {cartMessage}
+          </p>
+        )}
+
         {/* Filters */}
         <div className="mb-10 grid gap-4 rounded-2xl border border-[#eee2d5] bg-white p-4 dark:border-[#51443a] dark:bg-[#382820] md:grid-cols-2 lg:grid-cols-4">
           {/* Search */}
@@ -74,6 +105,7 @@ export default function MenuBrowser() {
               size={18}
               className="absolute left-4 top-1/2 -translate-y-1/2 text-[#786f67] dark:text-[#c7b8a9]"
             />
+
             <input
               type="text"
               placeholder="Search pizzas..."
@@ -113,6 +145,7 @@ export default function MenuBrowser() {
               size={17}
               className="absolute left-4 top-1/2 -translate-y-1/2 text-[#786f67] dark:text-[#c7b8a9]"
             />
+
             <select
               value={sort}
               onChange={(e) => setSort(e.target.value)}
@@ -125,7 +158,7 @@ export default function MenuBrowser() {
           </div>
         </div>
 
-        {/* Results */}
+        {/* Results Heading */}
         <div className="mb-6 flex items-center justify-between">
           <h2 className="text-lg font-bold text-[#29231f] dark:text-[#fffaf3]">
             Available Pizzas
@@ -138,6 +171,7 @@ export default function MenuBrowser() {
           )}
         </div>
 
+        {/* Loading */}
         {loading ? (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {[1, 2, 3].map((item) => (
@@ -148,10 +182,12 @@ export default function MenuBrowser() {
             ))}
           </div>
         ) : error ? (
+          /* Error */
           <div className="rounded-2xl border border-red-200 bg-red-50 p-8 text-center dark:border-red-900 dark:bg-red-950/30">
             <p className="font-semibold text-red-600 dark:text-red-400">
               {error}
             </p>
+
             <button
               onClick={() => window.location.reload()}
               className="mt-4 rounded-lg bg-[#c92f24] px-5 py-2 text-sm font-semibold text-white"
@@ -160,22 +196,30 @@ export default function MenuBrowser() {
             </button>
           </div>
         ) : menuItems.length === 0 ? (
+          /* Empty State */
           <div className="rounded-2xl border border-dashed border-[#e5d4c3] py-20 text-center dark:border-[#51443a]">
             <Pizza
               size={42}
               className="mx-auto text-[#c92f24] dark:text-[#ffad65]"
             />
+
             <h3 className="mt-4 text-xl font-bold text-[#29231f] dark:text-[#fffaf3]">
               No Pizzas Found
             </h3>
+
             <p className="mt-2 text-sm text-[#786f67] dark:text-[#c7b8a9]">
               Try changing your search or filters.
             </p>
           </div>
         ) : (
+          /* Menu Items */
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {menuItems.map((item) => (
-              <MenuCard key={item._id} item={item} />
+              <MenuCard
+                key={item._id}
+                item={item}
+                onAddToCart={handleAddToCart}
+              />
             ))}
           </div>
         )}

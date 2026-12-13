@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { MapPin, ArrowUpRight } from "lucide-react";
+import { MapPin, ArrowUpRight, ShoppingCart } from "lucide-react";
 
 export interface MenuItem {
   _id: string;
@@ -15,9 +15,10 @@ export interface MenuItem {
 
 interface MenuCardProps {
   item: MenuItem;
+  onAddToCart: (item: MenuItem) => void;
 }
 
-export default function MenuCard({ item }: MenuCardProps) {
+export default function MenuCard({ item, onAddToCart }: MenuCardProps) {
   return (
     <article className="group overflow-hidden rounded-2xl border border-[#eee2d5] bg-white transition hover:-translate-y-1 hover:shadow-xl dark:border-[#51443a] dark:bg-[#382820]">
       <div className="relative aspect-4/3 overflow-hidden bg-[#fff1df] dark:bg-[#49372c]">
@@ -60,13 +61,24 @@ export default function MenuCard({ item }: MenuCardProps) {
           </span>
         </div>
 
-        <Link
-          href={`/menu/${item._id}`}
-          className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-[#c92f24] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#a9231b]"
-        >
-          View Details
-          <ArrowUpRight size={16} />
-        </Link>
+        <div className="mt-5 grid grid-cols-2 gap-3">
+          <Link
+            href={`/menu/${item._id}`}
+            className="flex items-center justify-center gap-2 rounded-xl border border-[#eee2d5] px-3 py-3 text-sm font-semibold text-[#29231f] transition hover:border-[#c92f24] hover:text-[#c92f24] dark:border-[#51443a] dark:text-[#fffaf3] dark:hover:border-[#ffad65] dark:hover:text-[#ffad65]"
+          >
+            Details
+            <ArrowUpRight size={16} />
+          </Link>
+
+          <button
+            type="button"
+            onClick={() => onAddToCart(item)}
+            className="flex items-center justify-center gap-2 rounded-xl bg-[#c92f24] px-3 py-3 text-sm font-semibold text-white transition hover:bg-[#a9231b]"
+          >
+            <ShoppingCart size={16} />
+            Add to Cart
+          </button>
+        </div>
       </div>
     </article>
   );
