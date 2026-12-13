@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
-import { Search, SlidersHorizontal, Pizza, ShoppingCart } from "lucide-react";
+import { Search, SlidersHorizontal, Pizza } from "lucide-react";
 import MenuCard, { MenuItem } from "./MenuCard";
 import { useCart } from "@/context/CartContext";
 
@@ -17,8 +16,12 @@ export default function MenuBrowser() {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [cartMessage, setCartMessage] = useState("");
-  const { addToCart, cartCount } = useCart();
+
+  const { addToCart } = useCart();
+
+  const handleAddToCart = (item: MenuItem) => {
+    addToCart(item);
+  };
 
   // Fetch approved menu items
   useEffect(() => {
@@ -54,13 +57,6 @@ export default function MenuBrowser() {
     fetchMenuItems();
   }, [search, category, location, sort]);
 
-  // Add an item to the cart
-  const handleAddToCart = (item: MenuItem) => {
-    setCartMessage("");
-    addToCart(item);
-    setCartMessage(`${item.itemName} added to cart.`);
-  };
-
   return (
     <section className="min-h-screen bg-[#fffaf3] px-4 py-12 transition-colors dark:bg-[#211b18] sm:px-6 lg:px-8">
       <div className="mx-auto max-w-7xl">
@@ -78,24 +74,6 @@ export default function MenuBrowser() {
             Discover delicious pizzas from trusted vendors around you.
           </p>
         </div>
-
-        {/* Cart Link */}
-        <div className="mb-6 flex justify-end">
-          <Link
-            href="/cart"
-            className="inline-flex items-center gap-2 rounded-full bg-[#c92f24] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#a9231b]"
-          >
-            <ShoppingCart size={18} />
-            View Cart ({cartCount})
-          </Link>
-        </div>
-
-        {/* Cart Message */}
-        {cartMessage && (
-          <p className="mb-5 text-right text-sm font-semibold text-green-600 dark:text-green-400">
-            {cartMessage}
-          </p>
-        )}
 
         {/* Filters */}
         <div className="mb-10 grid gap-4 rounded-2xl border border-[#eee2d5] bg-white p-4 dark:border-[#51443a] dark:bg-[#382820] md:grid-cols-2 lg:grid-cols-4">

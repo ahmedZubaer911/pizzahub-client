@@ -19,7 +19,7 @@ export default function CartPage() {
 
   if (cart.length === 0) {
     return (
-      <section className="flex min-h-[65vh] items-center justify-center px-4 py-16">
+      <section className="flex min-h-[65vh] items-center justify-center px-4 py-16 dark:bg-gray-950">
         <div className="max-w-md text-center">
           <div className="mx-auto mb-6 flex h-24 w-24 items-center justify-center rounded-full bg-orange-100 text-orange-600 dark:bg-orange-950 dark:text-orange-400">
             <ShoppingCart size={42} />
