@@ -29,13 +29,6 @@ export default function CustomerDashboardPage() {
               Manage your orders and discover your next favorite pizza.
             </p>
           </div>
-
-          <Link
-            href="/menu"
-            className="inline-flex items-center justify-center gap-2 rounded-full bg-[#c92f24] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#a9231b]"
-          >
-            Browse Menu <ArrowUpRight size={17} />
-          </Link>
         </div>
 
         {/* Statistics */}
