@@ -310,7 +310,7 @@ export default function VendorMenuPage() {
                   {/* Edit and Delete Actions */}
                   <div className="mt-5 flex gap-3">
                     <Link
-                      href={`/dashboard/vendor/menu/edit/${item._id}`}
+                      href={`/dashboard/vendor/menu/edit/${item._id}?id=${item._id}`}
                       className="flex flex-1 items-center justify-center gap-2 rounded-full border border-[#eee2d5] px-4 py-2.5 text-sm font-bold text-[#29231f] transition hover:border-[#c92f24] hover:text-[#c92f24] dark:border-[#51443a] dark:text-[#fffaf3] dark:hover:border-[#ffad65] dark:hover:text-[#ffad65]"
                     >
                       <Pencil size={15} />
