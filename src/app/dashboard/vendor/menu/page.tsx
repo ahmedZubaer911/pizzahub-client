@@ -120,7 +120,39 @@ export default function VendorMenuPage() {
   };
 
   useEffect(() => {
-    fetchMenuItems();
+    const loadMenuItems = async () => {
+      try {
+        const tokenResponse = await fetch(`${API_URL}/api/auth/token`, {
+          credentials: "include",
+        });
+
+        const tokenData = await tokenResponse.json();
+
+        if (!tokenResponse.ok || !tokenData.token) {
+          throw new Error("Authentication failed. Please sign in again.");
+        }
+
+        const response = await fetch(`${API_URL}/api/menu/my-menu`, {
+          headers: {
+            Authorization: `Bearer ${tokenData.token}`,
+          },
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+          throw new Error(result.message || "Failed to load menu items.");
+        }
+
+        setMenuItems(result.data || []);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Something went wrong.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    void loadMenuItems();
   }, []);
 
   return (
