@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Eye, EyeOff, LockKeyhole, Mail, Pizza } from "lucide-react";
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
+import { FcGoogle } from "react-icons/fc";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -39,6 +40,28 @@ export default function LoginPage() {
           : "Something went wrong. Please try again.",
       );
     } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleGoogleLogin = async () => {
+    try {
+      setLoading(true);
+
+      const { error } = await authClient.signIn.social({
+        provider: "google",
+        callbackURL: "/",
+      });
+
+      if (error) {
+        throw new Error(error.message || "Google sign-in failed.");
+      }
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Something went wrong. Please try again.",
+      );
       setLoading(false);
     }
   };
@@ -160,6 +183,28 @@ export default function LoginPage() {
               {loading ? "Signing in..." : "Sign In"}
             </button>
           </form>
+
+          <div className="relative my-6">
+            <div className="absolute inset-0 flex items-center">
+              <div className="w-full border-t border-[#eee2d5] dark:border-[#51443a]" />
+            </div>
+
+            <div className="relative flex justify-center text-xs">
+              <span className="bg-white px-3 text-[#786f67] dark:bg-[#30241e] dark:text-[#c7b8a9]">
+                OR CONTINUE WITH
+              </span>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleGoogleLogin}
+            disabled={loading}
+            className="flex w-full items-center justify-center gap-3 rounded-xl border border-[#eee2d5] bg-white px-5 py-3.5 text-sm font-bold text-[#29231f] transition hover:bg-[#fffaf3] disabled:cursor-not-allowed disabled:opacity-60 dark:border-[#51443a] dark:bg-[#30241e] dark:text-[#fffaf3] dark:hover:bg-[#49372c]"
+          >
+            <FcGoogle size={20} />
+            Continue with Google
+          </button>
 
           <p className="mt-7 text-center text-sm text-[#786f67] dark:text-[#c7b8a9]">
             Don&apos;t have an account?{" "}
