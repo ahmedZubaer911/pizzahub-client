@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
+import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { Pizza, UserRound, Store } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
@@ -21,13 +22,24 @@ export default function RegisterPage() {
     e.preventDefault();
     setError("");
 
+    if (!name.trim()) {
+      const message = "Please enter your full name.";
+      setError(message);
+      toast.warning(message);
+      return;
+    }
+
     if (password.length < 8) {
-      setError("Password must contain at least 8 characters.");
+      const message = "Password must contain at least 8 characters.";
+      setError(message);
+      toast.warning(message);
       return;
     }
 
     if (role === "vendor" && !businessName.trim()) {
-      setError("Please enter your business name.");
+      const message = "Please enter your business name.";
+      setError(message);
+      toast.warning(message);
       return;
     }
 
@@ -45,14 +57,18 @@ export default function RegisterPage() {
         throw new Error(result.error.message || "Registration failed.");
       }
 
+      toast.success("Your PizzaHub account was created successfully!");
+
       router.push("/");
       router.refresh();
     } catch (err) {
-      setError(
+      const message =
         err instanceof Error
           ? err.message
-          : "Something went wrong. Please try again.",
-      );
+          : "Something went wrong. Please try again.";
+
+      setError(message);
+      toast.error(message);
     } finally {
       setLoading(false);
     }
