@@ -16,6 +16,7 @@ import {
   XCircle,
   RefreshCw,
   ArrowRight,
+  ClipboardList,
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 
@@ -71,6 +72,13 @@ const sections = [
     href: "/dashboard/admin/transactions",
     icon: CreditCard,
     color: "text-purple-600 bg-purple-50 dark:bg-purple-500/10",
+  },
+  {
+    title: "Order Management",
+    description: "Monitor and review all customer orders.",
+    href: "/dashboard/admin/orders",
+    icon: ClipboardList,
+    color: "text-green-600 bg-green-50 dark:bg-green-500/10",
   },
 ];
 
@@ -487,7 +495,7 @@ export default function AdminDashboard() {
           Quick Management
         </h2>
 
-        <div className="grid gap-5 md:grid-cols-3">
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {sections.map((section) => {
             const Icon = section.icon;
 
