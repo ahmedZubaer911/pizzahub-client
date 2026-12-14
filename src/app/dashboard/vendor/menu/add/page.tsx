@@ -57,11 +57,6 @@ export default function AddMenuItemPage() {
       return;
     }
 
-    if (image.size > 5 * 1024 * 1024) {
-      toast.error("Image size must be 5 MB or less.");
-      return;
-    }
-
     try {
       setLoading(true);
 
@@ -72,14 +67,14 @@ export default function AddMenuItemPage() {
         category === "Other" ? customCategory.trim() : category;
 
       if (!finalCategory) {
-        toast.error("Please enter a category.");
+        toast.warning("Please enter a category.");
         return;
       }
 
       const numericPrice = Number(price);
 
       if (!Number.isFinite(numericPrice) || numericPrice <= 0) {
-        toast.error("Price must be greater than zero.");
+        toast.warning("Price must be greater than zero.");
         return;
       }
 
@@ -303,14 +298,40 @@ export default function AddMenuItemPage() {
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
                 className="hidden"
-                onChange={(e) => setImage(e.target.files?.[0] || null)}
+                onChange={(e) => {
+                  const selectedImage = e.target.files?.[0];
+
+                  if (!selectedImage) return;
+
+                  if (
+                    !["image/jpeg", "image/png", "image/webp"].includes(
+                      selectedImage.type,
+                    )
+                  ) {
+                    toast.error("Only JPG, PNG, and WebP images are allowed.");
+                    e.target.value = "";
+                    return;
+                  }
+
+                  if (selectedImage.size > 5 * 1024 * 1024) {
+                    toast.error("Image size must be 5 MB or less.");
+                    e.target.value = "";
+                    return;
+                  }
+
+                  setImage(selectedImage);
+                  toast.success("Image selected successfully!");
+                }}
               />
             </label>
 
             {image && (
               <button
                 type="button"
-                onClick={() => setImage(null)}
+                onClick={() => {
+                  setImage(null);
+                  toast.info("Image removed.");
+                }}
                 className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-red-600 hover:text-red-700"
               >
                 <X size={14} />
