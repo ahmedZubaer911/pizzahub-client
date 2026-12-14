@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
   ChevronDown,
@@ -147,20 +148,30 @@ export default function Navbar() {
         {/* Right Side Controls */}
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           {/* Shopping Cart */}
-          <Link
-            href="/cart"
-            className="relative rounded-full p-2 text-[#29231f] transition hover:bg-[#fff1df] dark:text-[#fffaf3] dark:hover:bg-[#49372c]"
-            aria-label={`Shopping cart with ${cartCount} items`}
-          >
-            <ShoppingCart size={22} />
+          {/* Shopping Cart */}
+          {!user || role === "customer" ? (
+            <Link
+              href="/cart"
+              className="relative rounded-full p-2 text-[#29231f] transition hover:bg-[#fff1df] dark:text-[#fffaf3] dark:hover:bg-[#49372c]"
+              aria-label={`Shopping cart with ${cartCount} items`}
+            >
+              <ShoppingCart size={22} />
 
-            {cartCount > 0 && (
-              <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#c92f24] px-1 text-[10px] font-bold text-white">
-                {cartCount}
-              </span>
-            )}
-          </Link>
-
+              {cartCount > 0 && (
+                <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#c92f24] px-1 text-[10px] font-bold text-white">
+                  {cartCount}
+                </span>
+              )}
+            </Link>
+          ) : user ? (
+            <span
+              className="cursor-not-allowed rounded-full p-2 text-[#b9afa5] dark:text-[#786f67]"
+              title="Ordering is available for customers only"
+              aria-label="Shopping cart disabled for your account"
+            >
+              <ShoppingCart size={22} />
+            </span>
+          ) : null}
           {/* Theme Toggle - Always Visible */}
           <ThemeToggle />
 
@@ -175,13 +186,20 @@ export default function Navbar() {
                 onClick={() => setDropdownOpen(!dropdownOpen)}
                 className="flex items-center gap-2 rounded-full border border-[#eee2d5] bg-white px-3 py-2 transition hover:border-[#c92f24] dark:border-[#51443a] dark:bg-[#30241e]"
               >
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#c92f24] text-sm font-bold text-white">
-                  {user.name?.charAt(0).toUpperCase() || "U"}
-                </span>
-
-                <span className="max-w-28 truncate text-sm font-semibold text-[#29231f] dark:text-[#fffaf3]">
-                  {user.name}
-                </span>
+                {user.image ? (
+                  <Image
+                    src={user.image}
+                    alt={user.name || "Profile"}
+                    width={32}
+                    height={32}
+                    unoptimized
+                    className="h-8 w-8 rounded-full object-cover"
+                  />
+                ) : (
+                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#c92f24] text-sm font-bold text-white">
+                    {user.name?.charAt(0).toUpperCase() || "U"}
+                  </span>
+                )}
 
                 <ChevronDown size={16} className="text-[#786f67]" />
               </button>
@@ -219,6 +237,15 @@ export default function Navbar() {
                       </Link>
                     );
                   })}
+
+                  <Link
+                    href="/profile"
+                    onClick={() => setDropdownOpen(false)}
+                    className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-[#625951] transition hover:bg-[#fffaf3] hover:text-[#c92f24] dark:text-[#d1c5ba] dark:hover:bg-[#49372c] dark:hover:text-[#ffad65]"
+                  >
+                    <LayoutDashboard size={17} />
+                    Profile Settings
+                  </Link>
 
                   {/* Sign Out */}
                   <button
@@ -271,9 +298,20 @@ export default function Navbar() {
           {/* Profile Information */}
           {!isPending && user && (
             <div className="mb-4 flex items-center gap-3 border-b border-[#eee2d5] pb-5 dark:border-[#51443a]">
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#c92f24] text-lg font-bold text-white">
-                {user.name?.charAt(0).toUpperCase() || "U"}
-              </span>
+              {user.image ? (
+                <Image
+                  src={user.image}
+                  alt={user.name || "Profile"}
+                  width={48}
+                  height={48}
+                  unoptimized
+                  className="h-12 w-12 shrink-0 rounded-full object-cover"
+                />
+              ) : (
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#c92f24] text-lg font-bold text-white">
+                  {user.name?.charAt(0).toUpperCase() || "U"}
+                </span>
+              )}
 
               <div className="min-w-0">
                 <p className="truncate font-bold text-[#29231f] dark:text-[#fffaf3]">
@@ -305,14 +343,16 @@ export default function Navbar() {
             ))}
 
             {/* Mobile Cart Link */}
-            <Link
-              href="/cart"
-              onClick={closeMobileMenu}
-              className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-[#625951] transition hover:bg-[#fff1df] hover:text-[#c92f24] dark:text-[#d1c5ba] dark:hover:bg-[#49372c] dark:hover:text-[#ffad65]"
-            >
-              <ShoppingCart size={18} />
-              Shopping Cart ({cartCount})
-            </Link>
+            {(!user || role === "customer") && (
+              <Link
+                href="/cart"
+                onClick={closeMobileMenu}
+                className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-[#625951] transition hover:bg-[#fff1df] hover:text-[#c92f24] dark:text-[#d1c5ba] dark:hover:bg-[#49372c] dark:hover:text-[#ffad65]"
+              >
+                <ShoppingCart size={18} />
+                Shopping Cart ({cartCount})
+              </Link>
+            )}
           </nav>
 
           {/* Account Options */}
@@ -335,6 +375,15 @@ export default function Navbar() {
               })}
             </div>
           )}
+
+          <Link
+            href="/profile"
+            onClick={closeMobileMenu}
+            className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-[#625951] transition hover:bg-[#fff1df] hover:text-[#c92f24] dark:text-[#d1c5ba] dark:hover:bg-[#49372c] dark:hover:text-[#ffad65]"
+          >
+            <LayoutDashboard size={17} />
+            Profile Settings
+          </Link>
 
           {/* Sign Out / Authentication */}
           {!isPending && user ? (
