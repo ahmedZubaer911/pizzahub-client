@@ -161,13 +161,6 @@ export default function CheckoutPage() {
   return (
     <section className="min-h-screen bg-[#fffaf3] px-4 py-12 dark:bg-[#211b18] sm:px-6 lg:px-8">
       <div className="mx-auto max-w-6xl">
-        <Link
-          href="/cart"
-          className="mb-5 inline-flex items-center gap-2 text-sm font-semibold text-[#c92f24] dark:text-[#ffad65]"
-        >
-          <ArrowLeft size={17} />
-          Back to Cart
-        </Link>
 
         <div className="mb-8">
           <h1 className="text-3xl font-extrabold text-[#29231f] dark:text-[#fffaf3]">

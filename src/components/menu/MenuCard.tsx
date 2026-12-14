@@ -25,8 +25,7 @@ export default function MenuCard({ item, onAddToCart }: MenuCardProps) {
   const { data: session, isPending } = authClient.useSession();
 
   const role = (session?.user as { role?: string } | undefined)?.role;
-  const isCustomer = !!session && role === "customer";
-  const isGuest = !session && !isPending;
+  const canAddToCart = !session || role === "customer";
 
   return (
     <article className="group overflow-hidden rounded-2xl border border-[#eee2d5] bg-white transition duration-300 hover:-translate-y-1 hover:shadow-xl dark:border-[#51443a] dark:bg-[#382820]">
@@ -36,6 +35,8 @@ export default function MenuCard({ item, onAddToCart }: MenuCardProps) {
             src={item.images[0]}
             alt={item.itemName}
             fill
+            priority
+            loading="eager"
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
             className="object-cover transition duration-500 group-hover:scale-105"
           />
@@ -71,13 +72,23 @@ export default function MenuCard({ item, onAddToCart }: MenuCardProps) {
         </div>
 
         <div className="mt-5 grid grid-cols-2 gap-3">
-          <Link
-            href={`/menu/${item._id}`}
-            className="flex items-center justify-center gap-2 rounded-xl border border-[#eee2d5] px-3 py-3 text-sm font-semibold text-[#29231f] transition hover:border-[#c92f24] hover:text-[#c92f24] dark:border-[#51443a] dark:text-[#fffaf3] dark:hover:border-[#ffad65] dark:hover:text-[#ffad65]"
-          >
-            Details
-            <ArrowUpRight size={16} />
-          </Link>
+          {session ? (
+            <Link
+              href={`/menu/${item._id}`}
+              className="flex items-center justify-center gap-2 rounded-xl border border-[#eee2d5] px-3 py-3 text-sm font-semibold text-[#29231f] transition hover:border-[#c92f24] hover:text-[#c92f24] dark:border-[#51443a] dark:text-[#fffaf3] dark:hover:border-[#ffad65] dark:hover:text-[#ffad65]"
+            >
+              Details
+              <ArrowUpRight size={16} />
+            </Link>
+          ) : (
+            <Link
+              href="/login"
+              className="flex items-center justify-center gap-2 rounded-xl border border-[#eee2d5] px-3 py-3 text-sm font-semibold text-[#29231f] transition hover:border-[#c92f24] hover:text-[#c92f24] dark:border-[#51443a] dark:text-[#fffaf3]"
+            >
+              <LockKeyhole size={16} />
+              Sign in for Details
+            </Link>
+          )}
 
           {isPending ? (
             <button
@@ -86,7 +97,7 @@ export default function MenuCard({ item, onAddToCart }: MenuCardProps) {
             >
               Loading...
             </button>
-          ) : isCustomer ? (
+          ) : canAddToCart ? (
             <button
               type="button"
               onClick={() => onAddToCart(item)}
@@ -95,14 +106,6 @@ export default function MenuCard({ item, onAddToCart }: MenuCardProps) {
               <ShoppingCart size={16} />
               Add to Cart
             </button>
-          ) : isGuest ? (
-            <Link
-              href="/login"
-              className="flex items-center justify-center gap-2 rounded-xl bg-[#c92f24] px-3 py-3 text-sm font-semibold text-white transition hover:bg-[#a9231b]"
-            >
-              <LockKeyhole size={16} />
-              Sign in to Order
-            </Link>
           ) : (
             <button
               type="button"

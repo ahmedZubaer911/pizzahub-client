@@ -13,6 +13,7 @@ import {
   ShoppingCart,
   Store,
   X,
+  Crown,
 } from "lucide-react";
 import { toast } from "sonner";
 import ThemeToggle from "./ThemeToggle";
@@ -27,7 +28,7 @@ const navigation = [
 export default function Navbar() {
   const router = useRouter();
   const { data: session, isPending } = authClient.useSession();
-  const { cartCount } = useCart();
+  const { cartCount, clearCart } = useCart();
 
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -55,14 +56,19 @@ export default function Navbar() {
             icon: LayoutDashboard,
           },
           {
-            label: "My Menu",
+            label: "My Menu Items",
             href: "/dashboard/vendor/menu",
             icon: Store,
           },
           {
-            label: "My Orders",
+            label: "Customer Orders",
             href: "/dashboard/vendor/orders",
             icon: ShoppingBag,
+          },
+          {
+            label: "Subscription",
+            href: "/dashboard/vendor/subscription",
+            icon: Crown,
           },
         ]
       : role === "admin"
@@ -95,6 +101,7 @@ export default function Navbar() {
       if (result.error) {
         throw new Error(result.error.message || "Failed to sign out.");
       }
+      clearCart();
 
       setDropdownOpen(false);
       setMobileMenuOpen(false);
@@ -376,14 +383,14 @@ export default function Navbar() {
             </div>
           )}
 
-          <Link
+           { !isPending && user && (<Link
             href="/profile"
             onClick={closeMobileMenu}
             className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-[#625951] transition hover:bg-[#fff1df] hover:text-[#c92f24] dark:text-[#d1c5ba] dark:hover:bg-[#49372c] dark:hover:text-[#ffad65]"
           >
             <LayoutDashboard size={17} />
             Profile Settings
-          </Link>
+          </Link>)}
 
           {/* Sign Out / Authentication */}
           {!isPending && user ? (

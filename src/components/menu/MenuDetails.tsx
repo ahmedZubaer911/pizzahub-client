@@ -3,8 +3,19 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeft, MapPin, Pizza } from "lucide-react";
+import {
+  ArrowLeft,
+  MapPin,
+  Minus,
+  Pizza,
+  Plus,
+  ShoppingCart,
+} from "lucide-react";
+import { toast } from "sonner";
+import { useRouter } from "next/navigation";
 import type { MenuItem } from "./MenuCard";
+import { authClient } from "@/lib/auth-client";
+import { useCart } from "@/context/CartContext";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -16,8 +27,24 @@ export default function MenuDetails({ id }: MenuDetailsProps) {
   const [item, setItem] = useState<MenuItem | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [quantity, setQuantity] = useState(1);
+
+  const { data: session, isPending } = authClient.useSession();
+  const { addToCart } = useCart();
+  const router = useRouter();
+
+  const user = session?.user as
+    | {
+        id: string;
+        role?: string;
+      }
+    | undefined;
+
+  const role = user?.role;
 
   useEffect(() => {
+    let active = true;
+
     const fetchMenuItem = async () => {
       try {
         setLoading(true);
@@ -30,18 +57,51 @@ export default function MenuDetails({ id }: MenuDetailsProps) {
           throw new Error(result.message || "Failed to load menu item.");
         }
 
-        setItem(result.data);
+        if (active) {
+          setItem(result.data);
+          setQuantity(1);
+        }
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Something went wrong.");
+        if (active) {
+          setError(
+            err instanceof Error ? err.message : "Something went wrong.",
+          );
+        }
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
 
-    if (id) fetchMenuItem();
+    if (id) {
+      void fetchMenuItem();
+    }
+
+    return () => {
+      active = false;
+    };
   }, [id]);
 
-  if (loading) {
+  useEffect(() => {
+    if (!isPending && !session) {
+      router.replace("/login");
+    }
+  }, [isPending, session, router]);
+
+  const isOwnItem = role === "vendor" && user?.id === item?.vendorId;
+
+  const canOrder = role === "customer" && !isOwnItem;
+
+  const handleCheckout = () => {
+    if (!item || !canOrder) return;
+
+    for (let i = 0; i < quantity; i++) {
+      addToCart(item);
+    }
+
+    router.push("/checkout");
+  };
+
+  if (isPending || (!session && !isPending) || loading) {
     return (
       <div className="flex min-h-[70vh] items-center justify-center bg-[#fffaf3] dark:bg-[#211b18]">
         <div className="h-10 w-10 animate-spin rounded-full border-4 border-[#f3c5a5] border-t-[#c92f24]" />
@@ -133,12 +193,70 @@ export default function MenuDetails({ id }: MenuDetailsProps) {
                 </p>
               </div>
 
-              <Link
-                href="/login"
-                className="rounded-xl bg-[#c92f24] px-6 py-3.5 text-sm font-bold text-white transition hover:bg-[#a9231b]"
-              >
-                Sign in to Order
-              </Link>
+              {canOrder && (
+                <div className="flex items-center gap-3 rounded-xl border border-[#eee2d5] p-2 dark:border-[#51443a]">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setQuantity((previous) => Math.max(1, previous - 1))
+                    }
+                    disabled={quantity <= 1}
+                    className="rounded-lg p-1.5 text-[#c92f24] transition hover:bg-[#fff1df] disabled:opacity-40 dark:hover:bg-[#49372c]"
+                    aria-label="Decrease quantity"
+                  >
+                    <Minus size={17} />
+                  </button>
+
+                  <span className="min-w-5 text-center font-bold text-[#29231f] dark:text-[#fffaf3]">
+                    {quantity}
+                  </span>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setQuantity((previous) => Math.min(20, previous + 1))
+                    }
+                    disabled={quantity >= 20}
+                    className="rounded-lg p-1.5 text-[#c92f24] transition hover:bg-[#fff1df] disabled:opacity-40 dark:hover:bg-[#49372c]"
+                    aria-label="Increase quantity"
+                  >
+                    <Plus size={17} />
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <div className="mt-8">
+              {isPending ? (
+                <div className="h-12 w-full animate-pulse rounded-xl bg-[#eee2d5] dark:bg-[#51443a]" />
+              ) : !user ? (
+                <Link
+                  href="/login"
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#c92f24] px-6 py-3.5 text-sm font-bold text-white transition hover:bg-[#a9231b]"
+                >
+                  <ShoppingCart size={18} />
+                  Sign In to Order
+                </Link>
+              ) : canOrder ? (
+                <button
+                  type="button"
+                  onClick={handleCheckout}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#c92f24] px-6 py-3.5 text-sm font-bold text-white transition hover:bg-[#a9231b]"
+                >
+                  <ShoppingCart size={18} />
+                  Proceed to Checkout · ৳{item.price * quantity}
+                </button>
+              ) : (
+                <div className="rounded-xl bg-[#fff1df] px-5 py-4 text-center text-sm font-semibold text-[#a9231b] dark:bg-[#49372c] dark:text-[#ffad65]">
+                  {isOwnItem
+                    ? "You cannot order from your own restaurant."
+                    : role === "vendor"
+                      ? "Vendors cannot place customer orders."
+                      : role === "admin"
+                        ? "Ordering is available for customer accounts only."
+                        : "Ordering is unavailable for this account."}
+                </div>
+              )}
             </div>
           </div>
         </div>
