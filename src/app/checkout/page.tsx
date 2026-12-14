@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ArrowLeft, CheckCircle2, Loader2, MapPin } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { authClient } from "@/lib/auth-client";
@@ -10,6 +11,17 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
 export default function CheckoutPage() {
   const { cart, cartCount, cartTotal, clearCart } = useCart();
+
+  const router = useRouter();
+  const { data: session, isPending } = authClient.useSession();
+
+  const role = (session?.user as { role?: string } | undefined)?.role;
+
+  useEffect(() => {
+    if (!isPending && !session) {
+      router.replace("/login");
+    }
+  }, [isPending, session, router]);
 
   const [deliveryAddress, setDeliveryAddress] = useState("");
   const [deliveryDate, setDeliveryDate] = useState("");
@@ -24,6 +36,11 @@ export default function CheckoutPage() {
     event.preventDefault();
 
     setError("");
+
+    if (!session || role !== "customer") {
+      setError("Only customers can place orders.");
+      return;
+    }
 
     if (cart.length === 0) {
       setError("Your cart is empty.");
@@ -97,6 +114,35 @@ export default function CheckoutPage() {
     }
   };
 
+  if (isPending || (!session && !isPending)) {
+    return (
+      <section className="flex min-h-[70vh] items-center justify-center bg-[#fffaf3] dark:bg-[#211b18]">
+        <Loader2 className="animate-spin text-[#c92f24]" size={36} />
+      </section>
+    );
+  }
+
+  if (role !== "customer") {
+    return (
+      <section className="flex min-h-[70vh] items-center justify-center bg-[#fffaf3] px-4 dark:bg-[#211b18]">
+        <div className="text-center">
+          <h1 className="text-2xl font-bold text-[#29231f] dark:text-[#fffaf3]">
+            Customer Access Only
+          </h1>
+          <p className="mt-3 text-[#786f67] dark:text-[#c7b8a9]">
+            Only customers can place orders on PizzaHub.
+          </p>
+          <Link
+            href="/menu"
+            className="mt-6 inline-flex rounded-xl bg-[#c92f24] px-6 py-3 font-semibold text-white hover:bg-[#a9231b]"
+          >
+            Explore Menu
+          </Link>
+        </div>
+      </section>
+    );
+  }
+
   // Order success screen
   if (orderId) {
     return (
@@ -161,7 +207,6 @@ export default function CheckoutPage() {
   return (
     <section className="min-h-screen bg-[#fffaf3] px-4 py-12 dark:bg-[#211b18] sm:px-6 lg:px-8">
       <div className="mx-auto max-w-6xl">
-
         <div className="mb-8">
           <h1 className="text-3xl font-extrabold text-[#29231f] dark:text-[#fffaf3]">
             Checkout
