@@ -1,6 +1,9 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
-import { MapPin, ArrowUpRight, ShoppingCart } from "lucide-react";
+import { MapPin, ArrowUpRight, ShoppingCart, LockKeyhole } from "lucide-react";
+import { authClient } from "@/lib/auth-client";
 
 export interface MenuItem {
   _id: string;
@@ -19,8 +22,14 @@ interface MenuCardProps {
 }
 
 export default function MenuCard({ item, onAddToCart }: MenuCardProps) {
+  const { data: session, isPending } = authClient.useSession();
+
+  const role = (session?.user as { role?: string } | undefined)?.role;
+  const isCustomer = !!session && role === "customer";
+  const isGuest = !session && !isPending;
+
   return (
-    <article className="group overflow-hidden rounded-2xl border border-[#eee2d5] bg-white transition hover:-translate-y-1 hover:shadow-xl dark:border-[#51443a] dark:bg-[#382820]">
+    <article className="group overflow-hidden rounded-2xl border border-[#eee2d5] bg-white transition duration-300 hover:-translate-y-1 hover:shadow-xl dark:border-[#51443a] dark:bg-[#382820]">
       <div className="relative aspect-4/3 overflow-hidden bg-[#fff1df] dark:bg-[#49372c]">
         {item.images?.[0] ? (
           <Image
@@ -70,14 +79,41 @@ export default function MenuCard({ item, onAddToCart }: MenuCardProps) {
             <ArrowUpRight size={16} />
           </Link>
 
-          <button
-            type="button"
-            onClick={() => onAddToCart(item)}
-            className="flex items-center justify-center gap-2 rounded-xl bg-[#c92f24] px-3 py-3 text-sm font-semibold text-white transition hover:bg-[#a9231b]"
-          >
-            <ShoppingCart size={16} />
-            Add to Cart
-          </button>
+          {isPending ? (
+            <button
+              disabled
+              className="flex cursor-wait items-center justify-center gap-2 rounded-xl bg-gray-300 px-3 py-3 text-sm font-semibold text-gray-600 dark:bg-[#51443a] dark:text-[#c7b8a9]"
+            >
+              Loading...
+            </button>
+          ) : isCustomer ? (
+            <button
+              type="button"
+              onClick={() => onAddToCart(item)}
+              className="flex items-center justify-center gap-2 rounded-xl bg-[#c92f24] px-3 py-3 text-sm font-semibold text-white transition hover:bg-[#a9231b]"
+            >
+              <ShoppingCart size={16} />
+              Add to Cart
+            </button>
+          ) : isGuest ? (
+            <Link
+              href="/login"
+              className="flex items-center justify-center gap-2 rounded-xl bg-[#c92f24] px-3 py-3 text-sm font-semibold text-white transition hover:bg-[#a9231b]"
+            >
+              <LockKeyhole size={16} />
+              Sign in to Order
+            </Link>
+          ) : (
+            <button
+              type="button"
+              disabled
+              title="Only customer accounts can place orders."
+              className="flex cursor-not-allowed items-center justify-center gap-2 rounded-xl bg-gray-200 px-3 py-3 text-sm font-semibold text-gray-500 dark:bg-[#51443a] dark:text-[#b8aa9e]"
+            >
+              <LockKeyhole size={16} />
+              Customers Only
+            </button>
+          )}
         </div>
       </div>
     </article>
