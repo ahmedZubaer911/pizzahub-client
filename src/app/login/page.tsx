@@ -18,6 +18,12 @@ export default function LoginPage() {
 
   const handleLogin = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+
+    if (!email.trim() || !password) {
+      toast.warning("Please enter your email and password.");
+      return;
+    }
+
     setLoading(true);
 
     try {
