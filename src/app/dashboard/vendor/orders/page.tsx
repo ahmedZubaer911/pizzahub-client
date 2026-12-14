@@ -37,7 +37,9 @@ interface Order {
   customerId: string;
   items: OrderItem[];
   totalAmount: number;
+  deliveryDate: string;
   deliveryAddress: string;
+  message?: string;
   status: OrderStatus;
   createdAt: string;
   updatedAt: string;
@@ -66,7 +68,7 @@ const nextStatus: Partial<Record<OrderStatus, OrderStatus>> = {
 
 const statusLabels: Record<OrderStatus, string> = {
   pending: "Pending",
-  confirmed: "Confirmed",
+  confirmed: "Accepted",
   preparing: "Preparing",
   out_for_delivery: "Out for Delivery",
   delivered: "Delivered",
@@ -169,6 +171,13 @@ export default function VendorOrdersPage() {
       dateStyle: "medium",
       timeStyle: "short",
     });
+
+  const formatDeliveryDate = (date: string) => {
+    if (!date) return "Not specified";
+
+    const [year, month, day] = date.split("-");
+    return `${day}/${month}/${year}`;
+  };
 
   const activeOrders = orders.filter(
     (order) => !["delivered", "rejected", "cancelled"].includes(order.status),
@@ -372,6 +381,24 @@ export default function VendorOrdersPage() {
                           {order.deliveryAddress}
                         </p>
                       </div>
+                    </div>
+
+                    <div className="mt-3 rounded-xl bg-[#fffaf3] p-4 dark:bg-[#211b18]">
+                      <p className="text-xs font-semibold text-[#786f67] dark:text-[#c7b8a9]">
+                        Delivery Date
+                      </p>
+                      <p className="mt-1 text-sm font-medium text-[#29231f] dark:text-[#fffaf3]">
+                        {formatDeliveryDate(order.deliveryDate)}
+                      </p>
+                    </div>
+
+                    <div className="mt-3 rounded-xl bg-[#fffaf3] p-4 dark:bg-[#211b18]">
+                      <p className="text-xs font-semibold text-[#786f67] dark:text-[#c7b8a9]">
+                        Special Instructions
+                      </p>
+                      <p className="mt-1 whitespace-pre-wrap text-sm text-[#29231f] dark:text-[#fffaf3]">
+                        {order.message?.trim() || "No special instructions."}
+                      </p>
                     </div>
 
                     <p className="mt-4 text-xs text-[#94877c] dark:text-[#b6a596]">
