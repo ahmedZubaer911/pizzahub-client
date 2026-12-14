@@ -4,6 +4,9 @@ import Link from "next/link";
 import { ArrowLeft, Minus, Plus, ShoppingCart, Trash2 } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import Image from "next/image";
+import { authClient } from "@/lib/auth-client";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 
 export default function CartPage() {
   const {
@@ -14,6 +17,22 @@ export default function CartPage() {
     removeFromCart,
     clearCart,
   } = useCart();
+
+  const router = useRouter();
+  const { data: session, isPending } = authClient.useSession();
+
+  const role = (session?.user as { role?: string } | undefined)?.role;
+
+  const canCheckout = !session || role === "customer";
+
+  const handleCheckout = () => {
+    if (!canCheckout) {
+      toast.error("Only customers can place orders.");
+      return;
+    }
+
+    router.push("/checkout");
+  };
 
   const formatPrice = (price: number) => `৳${price.toLocaleString("en-BD")}`;
 
@@ -30,8 +49,8 @@ export default function CartPage() {
           </h1>
 
           <p className="mb-7 text-gray-600 dark:text-gray-400">
-            Looks like you haven&apos;t added anything to your cart yet. Explore our
-            menu and find something delicious!
+            Looks like you haven&apos;t added anything to your cart yet. Explore
+            our menu and find something delicious!
           </p>
 
           <Link
@@ -115,10 +134,11 @@ export default function CartPage() {
                     <div className="flex items-center gap-3 rounded-lg border border-gray-200 px-2 py-1.5 dark:border-gray-700">
                       <button
                         type="button"
+                        disabled={item.quantity <= 1}
                         onClick={() =>
                           updateQuantity(item._id, item.quantity - 1)
                         }
-                        className="rounded p-1 text-gray-600 transition hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800"
+                        className="disabled:cursor-not-allowed disabled:opacity-40 rounded p-1 text-gray-600 transition hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800"
                         aria-label={`Decrease ${item.itemName} quantity`}
                       >
                         <Minus size={16} />
@@ -130,10 +150,11 @@ export default function CartPage() {
 
                       <button
                         type="button"
+                        disabled={item.quantity >= 20}
                         onClick={() =>
                           updateQuantity(item._id, item.quantity + 1)
                         }
-                        className="rounded p-1 text-gray-600 transition hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800"
+                        className="disabled:cursor-not-allowed disabled:opacity-40 rounded p-1 text-gray-600 transition hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800"
                         aria-label={`Increase ${item.itemName} quantity`}
                       >
                         <Plus size={16} />
@@ -197,12 +218,21 @@ export default function CartPage() {
               </div>
             </div>
 
-            <Link
-              href="/checkout"
-              className="mt-7 flex w-full items-center justify-center rounded-xl bg-orange-600 px-5 py-3 font-semibold text-white transition hover:bg-orange-700"
-            >
-              Proceed to Checkout
-            </Link>
+            {isPending ? (
+              <div className="mt-7 h-12 w-full animate-pulse rounded-xl bg-gray-200 dark:bg-gray-800" />
+            ) : canCheckout ? (
+              <button
+                type="button"
+                onClick={handleCheckout}
+                className="mt-7 flex w-full items-center justify-center rounded-xl bg-orange-600 px-5 py-3 font-semibold text-white transition hover:bg-orange-700"
+              >
+                Proceed to Checkout
+              </button>
+            ) : (
+              <div className="mt-7 rounded-xl bg-gray-100 px-4 py-3 text-center text-sm font-semibold text-gray-500 dark:bg-gray-800 dark:text-gray-400">
+                Ordering is available for customers only.
+              </div>
+            )}
 
             <p className="mt-4 text-center text-xs text-gray-500 dark:text-gray-400">
               Delivery fee and final total will be calculated at checkout.
