@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { Suspense, useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 
@@ -10,7 +10,7 @@ const roleRoutes: Record<string, string> = {
   admin: "/dashboard/admin",
 };
 
-export default function DashboardLayout({
+function DashboardContent({
   children,
 }: Readonly<{
   children: React.ReactNode;
@@ -60,5 +60,25 @@ export default function DashboardLayout({
         </div>
       )}
     </>
+  );
+}
+
+export default function DashboardLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-[60vh] items-center justify-center bg-[#fffaf3] dark:bg-[#211b18]">
+          <p className="text-sm font-medium text-[#786f67] dark:text-[#c7b8a9]">
+            Loading dashboard...
+          </p>
+        </div>
+      }
+    >
+      <DashboardContent>{children}</DashboardContent>
+    </Suspense>
   );
 }

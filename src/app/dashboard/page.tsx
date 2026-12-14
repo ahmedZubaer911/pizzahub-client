@@ -28,6 +28,9 @@ export default function DashboardPage() {
     router.replace(destination || "/");
   }, [isPending, session, role, router]);
 
+  console.log("Dashboard session:", session);
+  console.log("Detected role:", role);
+
   return (
     <div className="flex min-h-[60vh] items-center justify-center bg-[#fffaf3] dark:bg-[#211b18]">
       <p className="text-sm font-medium text-[#786f67] dark:text-[#c7b8a9]">
