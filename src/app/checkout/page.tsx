@@ -9,10 +9,11 @@ import { authClient } from "@/lib/auth-client";
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
 export default function CheckoutPage() {
-
   const { cart, cartCount, cartTotal, clearCart } = useCart();
 
   const [deliveryAddress, setDeliveryAddress] = useState("");
+  const [deliveryDate, setDeliveryDate] = useState("");
+  const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [orderId, setOrderId] = useState("");
@@ -33,6 +34,15 @@ export default function CheckoutPage() {
       setError("Please enter your delivery address.");
       return;
     }
+    if (!deliveryDate) {
+      setError("Please select a delivery date.");
+      return;
+    }
+
+    if (message.trim().length > 1000) {
+      setError("Special instructions must be 1000 characters or fewer.");
+      return;
+    }
 
     try {
       setLoading(true);
@@ -50,7 +60,9 @@ export default function CheckoutPage() {
           menuItemId: item._id,
           quantity: item.quantity,
         })),
+        deliveryDate,
         deliveryAddress: deliveryAddress.trim(),
+        message: message.trim(),
       };
 
       // Send order request
@@ -205,6 +217,50 @@ export default function CheckoutPage() {
                   maxLength={500}
                   className="w-full resize-none rounded-xl border border-[#eee2d5] bg-[#fffaf3] px-4 py-3 text-sm text-[#29231f] outline-none transition placeholder:text-[#a99b8e] focus:border-[#c92f24] dark:border-[#51443a] dark:bg-[#211b18] dark:text-[#fffaf3]"
                 />
+
+                <div className="mt-6">
+                  <label
+                    htmlFor="deliveryDate"
+                    className="mb-2 block text-sm font-semibold text-[#29231f] dark:text-[#fffaf3]"
+                  >
+                    Delivery Date
+                  </label>
+
+                  <input
+                    id="deliveryDate"
+                    type="date"
+                    value={deliveryDate}
+                    min={(() => {
+                      const today = new Date();
+                      const localDate = new Date(
+                        today.getTime() - today.getTimezoneOffset() * 60000,
+                      );
+                      return localDate.toISOString().slice(0, 10);
+                    })()}
+                    onChange={(event) => setDeliveryDate(event.target.value)}
+                    required
+                    className="w-full rounded-xl border border-[#eee2d5] bg-[#fffaf3] px-4 py-3 text-sm text-[#29231f] outline-none focus:border-[#c92f24] dark:border-[#51443a] dark:bg-[#211b18] dark:text-[#fffaf3]"
+                  />
+                </div>
+
+                <div className="mt-6">
+                  <label
+                    htmlFor="message"
+                    className="mb-2 block text-sm font-semibold text-[#29231f] dark:text-[#fffaf3]"
+                  >
+                    Additional Message / Special Instructions
+                  </label>
+
+                  <textarea
+                    id="message"
+                    value={message}
+                    onChange={(event) => setMessage(event.target.value)}
+                    placeholder="Any special instructions for your order? (Optional)"
+                    rows={3}
+                    maxLength={1000}
+                    className="w-full resize-none rounded-xl border border-[#eee2d5] bg-[#fffaf3] px-4 py-3 text-sm text-[#29231f] outline-none focus:border-[#c92f24] dark:border-[#51443a] dark:bg-[#211b18] dark:text-[#fffaf3]"
+                  />
+                </div>
 
                 <p className="mt-2 text-xs text-[#786f67] dark:text-[#c7b8a9]">
                   Please provide a complete address so the vendor can arrange

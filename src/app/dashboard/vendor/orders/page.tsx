@@ -21,6 +21,7 @@ type OrderStatus =
   | "preparing"
   | "out_for_delivery"
   | "delivered"
+  | "rejected"
   | "cancelled";
 
 interface OrderItem {
@@ -52,6 +53,7 @@ const statusStyles: Record<OrderStatus, string> = {
     "bg-purple-100 text-purple-800 dark:bg-purple-950/40 dark:text-purple-300",
   delivered:
     "bg-green-100 text-green-800 dark:bg-green-950/40 dark:text-green-300",
+  rejected: "bg-red-100 text-red-800 dark:bg-red-950/40 dark:text-red-300",
   cancelled: "bg-red-100 text-red-800 dark:bg-red-950/40 dark:text-red-300",
 };
 
@@ -68,6 +70,7 @@ const statusLabels: Record<OrderStatus, string> = {
   preparing: "Preparing",
   out_for_delivery: "Out for Delivery",
   delivered: "Delivered",
+  rejected: "Rejected",
   cancelled: "Cancelled",
 };
 
@@ -115,17 +118,7 @@ export default function VendorOrdersPage() {
     void loadOrders();
   }, []);
 
-  const handleStatusUpdate = async (order: Order) => {
-    const status = nextStatus[order.status];
-
-    if (!status) return;
-
-    const confirmed = window.confirm(
-      `Move this order to "${statusLabels[status]}"?`,
-    );
-
-    if (!confirmed) return;
-
+  const handleStatusUpdate = async (order: Order, status: OrderStatus) => {
     try {
       setUpdatingId(order._id);
       setError("");
@@ -178,7 +171,7 @@ export default function VendorOrdersPage() {
     });
 
   const activeOrders = orders.filter(
-    (order) => order.status !== "delivered" && order.status !== "cancelled",
+    (order) => !["delivered", "rejected", "cancelled"].includes(order.status),
   ).length;
 
   return (
@@ -258,6 +251,7 @@ export default function VendorOrdersPage() {
             "preparing",
             "out_for_delivery",
             "delivered",
+            "rejected",
             "cancelled",
           ].map((status) => (
             <button
@@ -386,11 +380,45 @@ export default function VendorOrdersPage() {
                   </div>
                 </div>
 
-                {nextStatus[order.status] && (
+                {order.status === "pending" ? (
+                  <div className="flex flex-wrap justify-end gap-3 border-t border-[#eee2d5] pt-4 dark:border-[#51443a]">
+                    <button
+                      type="button"
+                      onClick={() => void handleStatusUpdate(order, "rejected")}
+                      disabled={updatingId === order._id}
+                      className="rounded-xl border border-red-200 px-5 py-3 text-sm font-semibold text-red-700 transition hover:bg-red-50 disabled:opacity-60 dark:border-red-900 dark:text-red-300 dark:hover:bg-red-950/30"
+                    >
+                      Reject Order
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void handleStatusUpdate(order, "confirmed")
+                      }
+                      disabled={updatingId === order._id}
+                      className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#c92f24] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#a9231b] disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {updatingId === order._id ? (
+                        <LoaderCircle className="animate-spin" size={17} />
+                      ) : (
+                        <CheckCircle size={17} />
+                      )}
+                      {updatingId === order._id
+                        ? "Updating..."
+                        : "Accept Order"}
+                    </button>
+                  </div>
+                ) : nextStatus[order.status] ? (
                   <div className="flex justify-end border-t border-[#eee2d5] pt-4 dark:border-[#51443a]">
                     <button
                       type="button"
-                      onClick={() => void handleStatusUpdate(order)}
+                      onClick={() =>
+                        void handleStatusUpdate(
+                          order,
+                          nextStatus[order.status]!,
+                        )
+                      }
                       disabled={updatingId === order._id}
                       className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#c92f24] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#a9231b] disabled:cursor-not-allowed disabled:opacity-60"
                     >
@@ -406,7 +434,7 @@ export default function VendorOrdersPage() {
                         : `Mark as ${statusLabels[nextStatus[order.status]!]}`}
                     </button>
                   </div>
-                )}
+                ) : null}
               </article>
             ))}
           </div>
