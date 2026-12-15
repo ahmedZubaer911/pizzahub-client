@@ -106,9 +106,7 @@ function EditMenuContent() {
 
         setOriginalData({
           itemName: item.itemName,
-          category: categories.includes(item.category)
-            ? item.category
-            : "Other",
+          category: item.category,
           description: item.description,
           price: String(item.price),
           location: item.location,
@@ -161,7 +159,7 @@ function EditMenuContent() {
       !Number.isFinite(numericPrice) ||
       numericPrice <= 0
     ) {
-      toast.error("Please provide valid details for all fields.");
+      toast.warning("Please provide valid details for all fields.");
       return;
     }
 
@@ -195,7 +193,7 @@ function EditMenuContent() {
       }
 
       if (!imageUrl) {
-        toast.error("Please select a menu item image.");
+        toast.warning("Please select a menu item image.");
         return;
       }
 
@@ -425,13 +423,26 @@ function EditMenuContent() {
                 onChange={(e) => {
                   const file = e.target.files?.[0];
 
-                  if (file && file.size > 5 * 1024 * 1024) {
+                  if (!file) return;
+
+                  if (
+                    !["image/jpeg", "image/png", "image/webp"].includes(
+                      file.type,
+                    )
+                  ) {
+                    toast.error("Only JPG, PNG, and WebP images are allowed.");
+                    e.target.value = "";
+                    return;
+                  }
+
+                  if (file.size > 5 * 1024 * 1024) {
                     toast.error("Image size must be 5 MB or less.");
                     e.target.value = "";
                     return;
                   }
 
-                  if (file) setSelectedImage(file);
+                  setSelectedImage(file);
+                  toast.success("Replacement image selected successfully!");
                 }}
               />
             </label>

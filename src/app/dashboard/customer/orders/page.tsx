@@ -11,6 +11,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
+import { toast } from "sonner";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -72,8 +73,9 @@ export default function CustomerOrdersPage() {
   const [error, setError] = useState("");
   const [updatingId, setUpdatingId] = useState<string | null>(null);
 
-  const fetchOrders = async () => {
+  const fetchOrders = async (showToast = false) => {
     try {
+      setLoading(true);
       setError("");
 
       const { data, error: tokenError } = await authClient.token();
@@ -95,8 +97,19 @@ export default function CustomerOrdersPage() {
       }
 
       setOrders(result.data || []);
+
+      if (showToast) {
+        toast.success("Orders refreshed successfully!");
+      }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong.");
+      const errorMessage =
+        err instanceof Error ? err.message : "Something went wrong.";
+
+      setError(errorMessage);
+
+      if (showToast) {
+        toast.error(errorMessage);
+      }
     } finally {
       setLoading(false);
     }
@@ -111,7 +124,13 @@ export default function CustomerOrdersPage() {
   }, []);
 
   const cancelOrder = async (orderId: string) => {
-    if (!window.confirm("Are you sure you want to cancel this order?")) return;
+    if (updatingId) return;
+
+    const confirmed = window.confirm(
+      "Are you sure you want to cancel this order?",
+    );
+
+    if (!confirmed) return;
 
     try {
       setUpdatingId(orderId);
@@ -137,8 +156,14 @@ export default function CustomerOrdersPage() {
       }
 
       await fetchOrders();
+
+      toast.success("Your order has been cancelled successfully!");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to cancel order.");
+      const errorMessage =
+        err instanceof Error ? err.message : "Failed to cancel order.";
+
+      setError(errorMessage);
+      toast.error(errorMessage);
     } finally {
       setUpdatingId(null);
     }
@@ -174,7 +199,7 @@ export default function CustomerOrdersPage() {
 
           <button
             type="button"
-            onClick={() => void fetchOrders()}
+            onClick={() => void fetchOrders(true)}
             disabled={loading}
             className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#eee2d5] bg-white px-4 py-3 text-sm font-semibold text-[#29231f] hover:border-[#c92f24] disabled:opacity-60 dark:border-[#51443a] dark:bg-[#302721] dark:text-[#fffaf3]"
           >

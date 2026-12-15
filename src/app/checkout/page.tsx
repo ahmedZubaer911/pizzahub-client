@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, CheckCircle2, Loader2, MapPin } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { authClient } from "@/lib/auth-client";
+import { toast } from "sonner";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -35,43 +36,55 @@ export default function CheckoutPage() {
   const handlePlaceOrder = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
+    if (loading) return;
+
     setError("");
 
     if (!session || role !== "customer") {
-      setError("Only customers can place orders.");
+      const errorMessage = "Only customers can place orders.";
+      setError(errorMessage);
+      toast.warning(errorMessage);
       return;
     }
 
     if (cart.length === 0) {
-      setError("Your cart is empty.");
+      const errorMessage = "Your cart is empty.";
+      setError(errorMessage);
+      toast.warning(errorMessage);
       return;
     }
 
     if (!deliveryAddress.trim()) {
-      setError("Please enter your delivery address.");
+      const errorMessage = "Please enter your delivery address.";
+      setError(errorMessage);
+      toast.warning(errorMessage);
       return;
     }
+
     if (!deliveryDate) {
-      setError("Please select a delivery date.");
+      const errorMessage = "Please select a delivery date.";
+      setError(errorMessage);
+      toast.warning(errorMessage);
       return;
     }
 
     if (message.trim().length > 1000) {
-      setError("Special instructions must be 1000 characters or fewer.");
+      const errorMessage =
+        "Special instructions must be 1000 characters or fewer.";
+      setError(errorMessage);
+      toast.warning(errorMessage);
       return;
     }
 
     try {
       setLoading(true);
 
-      // Get Better Auth JWT
       const { data, error: tokenError } = await authClient.token();
 
       if (tokenError || !data?.token) {
         throw new Error("Please sign in again to place your order.");
       }
 
-      // Prepare order data expected by the backend
       const orderData = {
         items: cart.map((item) => ({
           menuItemId: item._id,
@@ -82,7 +95,6 @@ export default function CheckoutPage() {
         message: message.trim(),
       };
 
-      // Send order request
       const response = await fetch(`${API_URL}/api/orders`, {
         method: "POST",
         headers: {
@@ -99,16 +111,20 @@ export default function CheckoutPage() {
         throw new Error(result.message || "Failed to place your order.");
       }
 
-      // Clear cart only after successful order placement
-      clearCart();
+      // Clear cart without showing a second success toast
+      clearCart(false);
 
       setOrderId(result.data._id);
+
+      toast.success("Your order has been placed successfully!");
     } catch (err) {
-      setError(
+      const errorMessage =
         err instanceof Error
           ? err.message
-          : "Something went wrong. Please try again.",
-      );
+          : "Something went wrong. Please try again.";
+
+      setError(errorMessage);
+      toast.error(errorMessage);
     } finally {
       setLoading(false);
     }

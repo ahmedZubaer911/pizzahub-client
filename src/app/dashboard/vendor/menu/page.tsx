@@ -12,6 +12,7 @@ import {
   Trash2,
 } from "lucide-react";
 import Image from "next/image";
+import { toast } from "sonner";
 
 interface MenuItem {
   _id: string;
@@ -41,12 +42,11 @@ export default function VendorMenuPage() {
   const [error, setError] = useState("");
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
-  const fetchMenuItems = async () => {
+  const fetchMenuItems = async (showToast = false) => {
     try {
       setLoading(true);
       setError("");
 
-      // Get JWT
       const tokenResponse = await fetch(`${API_URL}/api/auth/token`, {
         credentials: "include",
       });
@@ -57,7 +57,6 @@ export default function VendorMenuPage() {
         throw new Error("Authentication failed. Please sign in again.");
       }
 
-      // Fetch vendor's menu items
       const response = await fetch(`${API_URL}/api/menu/my-menu`, {
         headers: {
           Authorization: `Bearer ${tokenData.token}`,
@@ -71,8 +70,19 @@ export default function VendorMenuPage() {
       }
 
       setMenuItems(result.data || []);
+
+      if (showToast) {
+        toast.success("Menu items refreshed successfully!");
+      }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong.");
+      const message =
+        err instanceof Error ? err.message : "Something went wrong.";
+
+      setError(message);
+
+      if (showToast) {
+        toast.error(message);
+      }
     } finally {
       setLoading(false);
     }
@@ -111,9 +121,13 @@ export default function VendorMenuPage() {
         throw new Error(result.message || "Failed to delete menu item.");
       }
 
-      await fetchMenuItems();
+      setMenuItems((previousItems) =>
+        previousItems.filter((item) => item._id !== id),
+      );
+
+      toast.success("Menu item deleted successfully!");
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Something went wrong.");
+      toast.error(err instanceof Error ? err.message : "Something went wrong.");
     } finally {
       setDeletingId(null);
     }
@@ -220,7 +234,7 @@ export default function VendorMenuPage() {
         {/* Refresh */}
         <div className="mb-5 flex justify-end">
           <button
-            onClick={fetchMenuItems}
+            onClick={() => fetchMenuItems(true)}
             disabled={loading}
             className="flex items-center gap-2 rounded-full border border-[#eee2d5] bg-white px-4 py-2 text-sm font-semibold text-[#786f67] transition hover:bg-[#fff1df] disabled:opacity-50 dark:border-[#51443a] dark:bg-[#30241e] dark:text-[#c7b8a9]"
           >
@@ -248,7 +262,7 @@ export default function VendorMenuPage() {
               {error}
             </p>
             <button
-              onClick={fetchMenuItems}
+              onClick={() => fetchMenuItems(true)}
               className="mt-4 rounded-full bg-[#c92f24] px-5 py-2 text-sm font-bold text-white"
             >
               Try Again

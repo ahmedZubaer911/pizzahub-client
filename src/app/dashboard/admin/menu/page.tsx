@@ -74,6 +74,15 @@ export default function AdminMenuPage() {
     itemId: string,
     status: "approved" | "rejected",
   ) => {
+    if (updatingId) return;
+
+    if (
+      status === "rejected" &&
+      !window.confirm("Are you sure you want to reject this menu item?")
+    ) {
+      return;
+    }
+
     try {
       setUpdatingId(itemId);
 
@@ -103,7 +112,11 @@ export default function AdminMenuPage() {
 
       setItems((previous) => previous.filter((item) => item._id !== itemId));
 
-      toast.success(result.message);
+      toast.success(
+        status === "approved"
+          ? "Menu item approved successfully!"
+          : "Menu item rejected successfully!",
+      );
     } catch (error) {
       toast.error(
         error instanceof Error ? error.message : "Something went wrong.",

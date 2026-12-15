@@ -12,6 +12,7 @@ import {
   LoaderCircle,
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
+import { toast } from "sonner";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -79,12 +80,17 @@ const statusLabels: Record<OrderStatus, string> = {
 export default function VendorOrdersPage() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [filter, setFilter] = useState("all");
 
-  const fetchOrders = async () => {
+  const fetchOrders = async (showToast = false) => {
     try {
+      if (showToast) {
+        setRefreshing(true);
+      }
+
       setError("");
 
       const { data, error: tokenError } = await authClient.token();
@@ -97,6 +103,7 @@ export default function VendorOrdersPage() {
         headers: {
           Authorization: `Bearer ${data.token}`,
         },
+        cache: "no-store",
       });
 
       const result = await response.json();
@@ -106,8 +113,20 @@ export default function VendorOrdersPage() {
       }
 
       setOrders(result.data || []);
+
+      if (showToast) {
+        toast.success("Orders refreshed successfully!");
+      }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong.");
+      const errorMessage =
+        err instanceof Error ? err.message : "Something went wrong.";
+
+      setError(errorMessage);
+      toast.error(errorMessage);
+    } finally {
+      if (showToast) {
+        setRefreshing(false);
+      }
     }
   };
 
@@ -121,6 +140,15 @@ export default function VendorOrdersPage() {
   }, []);
 
   const handleStatusUpdate = async (order: Order, status: OrderStatus) => {
+    if (updatingId) return;
+
+    if (
+      status === "rejected" &&
+      !window.confirm("Are you sure you want to reject this order?")
+    ) {
+      return;
+    }
+
     try {
       setUpdatingId(order._id);
       setError("");
@@ -154,8 +182,24 @@ export default function VendorOrdersPage() {
           item._id === order._id ? result.data : item,
         ),
       );
+
+      const successMessages: Partial<Record<OrderStatus, string>> = {
+        confirmed: "Order accepted successfully!",
+        preparing: "Order marked as preparing!",
+        out_for_delivery: "Order marked as out for delivery!",
+        delivered: "Order marked as delivered!",
+        rejected: "Order rejected successfully.",
+      };
+
+      toast.success(
+        successMessages[status] || "Order status updated successfully!",
+      );
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to update order.");
+      const errorMessage =
+        err instanceof Error ? err.message : "Failed to update order.";
+
+      setError(errorMessage);
+      toast.error(errorMessage);
     } finally {
       setUpdatingId(null);
     }
@@ -201,12 +245,12 @@ export default function VendorOrdersPage() {
 
           <button
             type="button"
-            onClick={() => void fetchOrders()}
-            disabled={loading}
-            className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#eee2d5] bg-white px-4 py-3 text-sm font-semibold text-[#29231f] transition hover:border-[#c92f24] dark:border-[#51443a] dark:bg-[#302721] dark:text-[#fffaf3]"
+            onClick={() => void fetchOrders(true)}
+            disabled={loading || refreshing || updatingId !== null}
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#eee2d5] bg-white px-4 py-3 text-sm font-semibold text-[#29231f] transition hover:border-[#c92f24] disabled:cursor-not-allowed disabled:opacity-50 dark:border-[#51443a] dark:bg-[#302721] dark:text-[#fffaf3]"
           >
-            <RefreshCw size={17} />
-            Refresh Orders
+            <RefreshCw size={17} className={refreshing ? "animate-spin" : ""} />
+            {refreshing ? "Refreshing..." : "Refresh Orders"}
           </button>
         </div>
 
@@ -412,7 +456,7 @@ export default function VendorOrdersPage() {
                     <button
                       type="button"
                       onClick={() => void handleStatusUpdate(order, "rejected")}
-                      disabled={updatingId === order._id}
+                      disabled={updatingId !== null}
                       className="rounded-xl border border-red-200 px-5 py-3 text-sm font-semibold text-red-700 transition hover:bg-red-50 disabled:opacity-60 dark:border-red-900 dark:text-red-300 dark:hover:bg-red-950/30"
                     >
                       Reject Order
@@ -423,7 +467,7 @@ export default function VendorOrdersPage() {
                       onClick={() =>
                         void handleStatusUpdate(order, "confirmed")
                       }
-                      disabled={updatingId === order._id}
+                      disabled={updatingId !== null}
                       className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#c92f24] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#a9231b] disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       {updatingId === order._id ? (
@@ -446,7 +490,7 @@ export default function VendorOrdersPage() {
                           nextStatus[order.status]!,
                         )
                       }
-                      disabled={updatingId === order._id}
+                      disabled={updatingId !== null}
                       className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#c92f24] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#a9231b] disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       {updatingId === order._id ? (

@@ -68,6 +68,20 @@ export default function AdminUsersPage() {
   }, []);
 
   const updateRole = async (userId: string, role: User["role"]) => {
+    if (updatingId) return;
+
+    const selectedUser = users.find((user) => user._id === userId);
+
+    if (!selectedUser || selectedUser.role === role) return;
+
+    const confirmed = window.confirm(
+      `Are you sure you want to change ${selectedUser.name}'s role from ${selectedUser.role} to ${role}?`,
+    );
+
+    if (!confirmed) {
+      return;
+    }
+
     try {
       setUpdatingId(userId);
 
@@ -101,7 +115,9 @@ export default function AdminUsersPage() {
         ),
       );
 
-      toast.success("User role updated.");
+      toast.success(
+        `${selectedUser.name}'s role changed to ${role} successfully!`,
+      );
     } catch (error) {
       toast.error(
         error instanceof Error ? error.message : "Something went wrong.",
@@ -174,9 +190,7 @@ export default function AdminUsersPage() {
                         <select
                           value={user.role}
                           disabled={
-                            updatingId === user._id ||
-                            user._id ===
-                              users.find((u) => u.role === "admin")?._id
+                            updatingId !== null || user.role === "admin"
                           }
                           onChange={(event) =>
                             updateRole(

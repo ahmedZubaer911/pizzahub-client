@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
 import {
   CreditCard,
   DollarSign,
@@ -34,17 +35,57 @@ export default function AdminTransactionsPage() {
 
   const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
+  const fetchTransactions = async (showToast = false) => {
+    try {
+      setLoading(true);
+      setError("");
+
+      const { data, error: tokenError } = await authClient.token();
+
+      if (tokenError || !data?.token) {
+        throw new Error("Please log in again.");
+      }
+
+      const response = await fetch(`${API_URL}/api/admin/transactions`, {
+        headers: {
+          Authorization: `Bearer ${data.token}`,
+        },
+        cache: "no-store",
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.message || "Failed to load transactions.");
+      }
+
+      setTransactions(result.transactions || []);
+
+      if (showToast) {
+        toast.success("Transactions refreshed successfully!");
+      }
+    } catch (err) {
+      const errorMessage =
+        err instanceof Error ? err.message : "Something went wrong.";
+
+      setError(errorMessage);
+
+      if (showToast) {
+        toast.error(errorMessage);
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
     let active = true;
 
-    const fetchTransactions = async () => {
+    const loadTransactions = async () => {
       try {
-        setLoading(true);
-        setError("");
+        const { data, error } = await authClient.token();
 
-        const { data } = await authClient.token();
-
-        if (!data?.token) {
+        if (error || !data?.token) {
           throw new Error("Please log in again.");
         }
 
@@ -66,16 +107,18 @@ export default function AdminTransactionsPage() {
         }
       } catch (err) {
         if (active) {
-          setError(
-            err instanceof Error ? err.message : "Something went wrong.",
-          );
+          const errorMessage =
+            err instanceof Error ? err.message : "Something went wrong.";
+
+          setError(errorMessage);
+          toast.error(errorMessage);
         }
       } finally {
         if (active) setLoading(false);
       }
     };
 
-    fetchTransactions();
+    loadTransactions();
 
     return () => {
       active = false;
@@ -189,18 +232,30 @@ export default function AdminTransactionsPage() {
             </p>
           </div>
 
-          <div className="relative w-full sm:max-w-xs">
-            <Search
-              size={18}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-            />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search vendor or invoice..."
-              className="w-full rounded-xl border border-gray-200 bg-gray-50 py-2.5 pl-10 pr-4 text-sm outline-none focus:border-orange-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
-            />
+          <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+            <div className="relative w-full sm:max-w-xs">
+              <Search
+                size={18}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+              />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search vendor or invoice..."
+                className="w-full rounded-xl border border-gray-200 bg-gray-50 py-2.5 pl-10 pr-4 text-sm outline-none focus:border-orange-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+              />
+            </div>
+
+            <button
+              type="button"
+              onClick={() => fetchTransactions(true)}
+              disabled={loading}
+              className="flex items-center justify-center gap-2 rounded-xl bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
+              Refresh
+            </button>
           </div>
         </div>
 

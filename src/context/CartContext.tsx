@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState } from "react";
+import { toast } from "sonner";
 import type { ReactNode } from "react";
 import type { MenuItem } from "@/components/menu/MenuCard";
 
@@ -15,7 +16,7 @@ interface CartContextType {
   addToCart: (item: MenuItem) => void;
   updateQuantity: (id: string, quantity: number) => void;
   removeFromCart: (id: string) => void;
-  clearCart: () => void;
+  clearCart: (notify?: boolean) => void;
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
@@ -66,32 +67,36 @@ export function CartProvider({ children }: { children: ReactNode }) {
         "Your cart contains items from another vendor. Replace your current cart?",
       );
 
-      if (!confirmed) return;
+      if (!confirmed) {
+        toast.info("Your cart was not changed.");
+        return;
+      }
 
       setCart([{ ...item, quantity: 1 }]);
+      toast.success("Your cart has been updated with the new item!");
       return;
     }
 
-    setCart((previousCart) => {
-      const existingItem = previousCart.find(
-        (cartItem) => cartItem._id === item._id,
-      );
+    const existingItem = cart.find((cartItem) => cartItem._id === item._id);
 
+    setCart((previousCart) => {
       if (existingItem) {
         return previousCart.map((cartItem) =>
           cartItem._id === item._id
-            ? {
-                ...cartItem,
-                quantity: cartItem.quantity + 1,
-              }
+            ? { ...cartItem, quantity: cartItem.quantity + 1 }
             : cartItem,
         );
       }
 
       return [...previousCart, { ...item, quantity: 1 }];
     });
-  };
 
+    toast.success(
+      existingItem
+        ? `${item.itemName} quantity increased!`
+        : `${item.itemName} added to cart!`,
+    );
+  };
   // Update item quantity
   const updateQuantity = (id: string, quantity: number) => {
     if (quantity <= 0) {
@@ -108,12 +113,26 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   // Remove item from cart
   const removeFromCart = (id: string) => {
-    setCart((previousCart) => previousCart.filter((item) => item._id !== id));
+    const item = cart.find((cartItem) => cartItem._id === id);
+
+    setCart((previousCart) =>
+      previousCart.filter((cartItem) => cartItem._id !== id),
+    );
+
+    if (item) {
+      toast.success(`${item.itemName} removed from cart.`);
+    }
   };
 
   // Clear entire cart
-  const clearCart = () => {
+  const clearCart = (notify = true) => {
+    if (cart.length === 0) return;
+
     setCart([]);
+
+    if (notify) {
+      toast.success("Your cart has been cleared!");
+    }
   };
 
   // Calculate total quantity

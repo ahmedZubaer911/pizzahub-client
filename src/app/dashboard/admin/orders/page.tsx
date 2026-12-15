@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { toast } from "sonner";
 import {
   Search,
   RefreshCw,
@@ -124,60 +125,74 @@ export default function AdminOrdersPage() {
     return data.token;
   };
 
-  const fetchOrders = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError("");
+  const fetchOrders = useCallback(
+    async (showToast = false) => {
+      try {
+        setLoading(true);
+        setError("");
 
-      if (!API_URL) {
-        throw new Error("API URL is not configured.");
-      }
+        if (!API_URL) {
+          throw new Error("API URL is not configured.");
+        }
 
-      const token = await getToken();
-      const params = new URLSearchParams({
-        page: String(page),
-        limit: "10",
-      });
+        const token = await getToken();
+        const params = new URLSearchParams({
+          page: String(page),
+          limit: "10",
+        });
 
-      if (status !== "all") {
-        params.set("status", status);
-      }
+        if (status !== "all") {
+          params.set("status", status);
+        }
 
-      if (appliedSearch.trim()) {
-        params.set("search", appliedSearch.trim());
-      }
+        if (appliedSearch.trim()) {
+          params.set("search", appliedSearch.trim());
+        }
 
-      const response = await fetch(
-        `${API_URL}/api/admin/orders?${params.toString()}`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
+        const response = await fetch(
+          `${API_URL}/api/admin/orders?${params.toString()}`,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+            cache: "no-store",
           },
-          cache: "no-store",
-        },
-      );
+        );
 
-      const result = await response.json();
+        const result = await response.json();
 
-      if (!response.ok) {
-        throw new Error(result.message || "Failed to fetch orders.");
+        if (!response.ok) {
+          throw new Error(result.message || "Failed to fetch orders.");
+        }
+
+        setOrders(result.data || []);
+        setPagination(
+          result.pagination || {
+            currentPage: 1,
+            totalPages: 1,
+            totalOrders: 0,
+            limit: 10,
+          },
+        );
+
+        if (showToast) {
+          toast.success("Orders refreshed successfully!");
+        }
+      } catch (err) {
+        const errorMessage =
+          err instanceof Error ? err.message : "Something went wrong.";
+
+        setError(errorMessage);
+
+        if (showToast) {
+          toast.error(errorMessage);
+        }
+      } finally {
+        setLoading(false);
       }
-
-      setOrders(result.data || []);
-      setPagination(
-        result.pagination || {
-          currentPage: 1,
-          totalPages: 1,
-          totalOrders: 0,
-          limit: 10,
-        },
-      );
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong.");
-    } finally {
-      setLoading(false);
-    }
-  }, [page, status, appliedSearch]);
+    },
+    [page, status, appliedSearch],
+  );
 
   useEffect(() => {
     const timeoutId = setTimeout(() => {
@@ -189,13 +204,29 @@ export default function AdminOrdersPage() {
 
   const handleSearch = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+
+    const trimmedSearch = searchInput.trim();
+
+    if (trimmedSearch === appliedSearch) {
+      toast.info("These search results are already displayed.");
+      return;
+    }
+
     setPage(1);
-    setAppliedSearch(searchInput.trim());
+    setAppliedSearch(trimmedSearch);
   };
 
   const handleStatusChange = (value: string) => {
+    if (value === status) return;
+
     setPage(1);
     setStatus(value);
+
+    toast.info(
+      value === "all"
+        ? "Showing all orders."
+        : `Filtering orders by ${statusLabels[value as OrderStatus]}.`,
+    );
   };
 
   const fetchOrderDetails = async (orderId: string) => {
@@ -224,9 +255,11 @@ export default function AdminOrdersPage() {
 
       setSelectedOrder(result.data);
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Failed to load order details.",
-      );
+      const errorMessage =
+        err instanceof Error ? err.message : "Failed to load order details.";
+
+      setError(errorMessage);
+      toast.error(errorMessage);
     } finally {
       setDetailsLoading(false);
     }
@@ -266,7 +299,7 @@ export default function AdminOrdersPage() {
 
           <button
             type="button"
-            onClick={() => void fetchOrders()}
+            onClick={() => void fetchOrders(true)}
             disabled={loading}
             className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#eee2d5] bg-white px-4 py-3 text-sm font-semibold text-[#29231f] transition hover:border-[#c92f24] disabled:opacity-60 dark:border-[#51443a] dark:bg-[#302721] dark:text-[#fffaf3]"
           >
@@ -357,7 +390,7 @@ export default function AdminOrdersPage() {
             <p>{error}</p>
             <button
               type="button"
-              onClick={() => void fetchOrders()}
+              onClick={() => void fetchOrders(true)}
               className="font-semibold underline"
             >
               Try again

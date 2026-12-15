@@ -27,6 +27,84 @@ export default function VendorSubscriptionPage() {
   );
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const checkoutSuccess = params.get("success") === "true";
+    const checkoutCancelled = params.get("cancelled") === "true";
+
+    if (checkoutSuccess) {
+      toast.info("Payment received! Confirming your Premium subscription...");
+    }
+
+    if (checkoutCancelled) {
+      toast.info("Subscription checkout was cancelled. No payment was made.");
+    }
+
+    if (checkoutSuccess || checkoutCancelled) {
+      window.history.replaceState({}, "", window.location.pathname);
+    }
+
+    if (!checkoutSuccess) return;
+
+    let attempts = 0;
+    let cancelled = false;
+
+    const checkSubscription = async () => {
+      try {
+        const { data, error } = await authClient.token();
+
+        if (error || !data?.token) return;
+
+        const response = await fetch(
+          `${process.env.NEXT_PUBLIC_API_URL}/api/subscriptions/status`,
+          {
+            headers: {
+              Authorization: `Bearer ${data.token}`,
+            },
+            cache: "no-store",
+            credentials: "include",
+          },
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) return;
+
+        if (result.data?.isPremium && !cancelled) {
+          setSubscription(result.data);
+          toast.success("Your PizzaHub Premium subscription is now active!");
+          return true;
+        }
+      } catch (error) {
+        console.error("Subscription status check failed:", error);
+      }
+
+      return false;
+    };
+
+    const interval = window.setInterval(async () => {
+      if (cancelled) return;
+
+      attempts += 1;
+
+      const activated = await checkSubscription();
+
+      if (activated || attempts >= 10) {
+        window.clearInterval(interval);
+
+        if (!activated && !cancelled) {
+          toast.info(
+            "Your payment is being verified. Please refresh your subscription status shortly.",
+          );
+        }
+      }
+    }, 3000);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(interval);
+    };
+  }, []);
+  useEffect(() => {
     const fetchSubscriptionStatus = async () => {
       try {
         const { data, error } = await authClient.token();
@@ -72,6 +150,8 @@ export default function VendorSubscriptionPage() {
   }, []);
 
   const handleSubscribe = async () => {
+    if (loading) return;
+
     try {
       setLoading(true);
 
@@ -96,11 +176,15 @@ export default function VendorSubscriptionPage() {
         throw new Error(result.message || "Unable to start checkout.");
       }
 
+      // Redirect to Stripe's secure checkout page.
       window.location.assign(result.url);
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : "Something went wrong.",
-      );
+      const errorMessage =
+        error instanceof Error
+          ? error.message
+          : "Something went wrong. Please try again.";
+
+      toast.error(errorMessage);
       setLoading(false);
     }
   };

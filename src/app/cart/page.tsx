@@ -26,7 +26,18 @@ export default function CartPage() {
   const canCheckout = !session || role === "customer";
 
   const handleCheckout = () => {
-    if (!canCheckout) {
+    if (isPending) {
+      toast.info("Please wait while we verify your account.");
+      return;
+    }
+
+    if (!session) {
+      toast.warning("Please sign in before placing an order.");
+      router.push("/login");
+      return;
+    }
+
+    if (role !== "customer") {
       toast.error("Only customers can place orders.");
       return;
     }
@@ -224,7 +235,8 @@ export default function CartPage() {
               <button
                 type="button"
                 onClick={handleCheckout}
-                className="mt-7 flex w-full items-center justify-center rounded-xl bg-orange-600 px-5 py-3 font-semibold text-white transition hover:bg-orange-700"
+                disabled={isPending}
+                className="mt-7 flex w-full items-center justify-center rounded-xl bg-orange-600 px-5 py-3 font-semibold text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Proceed to Checkout
               </button>
