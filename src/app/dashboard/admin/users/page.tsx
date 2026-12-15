@@ -183,8 +183,14 @@ export default function AdminUsersPage() {
                         </p>
                       </td>
                       <td className="px-4 py-4">{user.businessName || "—"}</td>
-                      <td className="px-4 py-4 capitalize">
-                        {user.subscriptionPlan || "free"}
+                      <td className="px-4 py-4">
+                        {user.role === "vendor" ? (
+                          <span className="font-medium capitalize">
+                            {user.subscriptionPlan || "free"}
+                          </span>
+                        ) : (
+                          <span className="text-[#857a72]">N/A</span>
+                        )}
                       </td>
                       <td className="px-4 py-4">
                         <select
