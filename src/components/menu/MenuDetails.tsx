@@ -11,7 +11,6 @@ import {
   Plus,
   ShoppingCart,
 } from "lucide-react";
-import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import type { MenuItem } from "./MenuCard";
 import { authClient } from "@/lib/auth-client";
@@ -28,6 +27,7 @@ export default function MenuDetails({ id }: MenuDetailsProps) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [quantity, setQuantity] = useState(1);
+  const [activeImageIndex, setActiveImageIndex] = useState(0);
 
   const { data: session, isPending } = authClient.useSession();
   const { addToCart } = useCart();
@@ -60,6 +60,7 @@ export default function MenuDetails({ id }: MenuDetailsProps) {
         if (active) {
           setItem(result.data);
           setQuantity(1);
+          setActiveImageIndex(0);
         }
       } catch (err) {
         if (active) {
@@ -141,21 +142,61 @@ export default function MenuDetails({ id }: MenuDetailsProps) {
         </Link>
 
         <div className="grid overflow-hidden rounded-3xl border border-[#eee2d5] bg-white dark:border-[#51443a] dark:bg-[#382820] md:grid-cols-2">
-          {/* Pizza Image */}
-          <div className="relative min-h-75 bg-[#fff1df] dark:bg-[#49372c] md:min-h-130">
-            {item.images?.[0] ? (
-              <Image
-                src={item.images[0]}
-                alt={item.itemName}
-                fill
-                priority
-                sizes="(max-width: 768px) 100vw, 50vw"
-                className="object-cover"
-              />
-            ) : (
-              <div className="flex h-full min-h-75 items-center justify-center">
-                <Pizza size={64} className="text-[#c92f24]" />
+          {/* Pizza Image Gallery */}
+          <div className="bg-[#fff1df] p-4 dark:bg-[#49372c] sm:p-6">
+            <div className="flex flex-col gap-3 sm:flex-row">
+              {/* Main Image */}
+              <div className="relative aspect-square min-w-0 flex-1 overflow-hidden rounded-2xl bg-white dark:bg-[#382820]">
+                {item.images?.length > 0 ? (
+                  <Image
+                    key={item.images[activeImageIndex]}
+                    src={item.images[activeImageIndex]}
+                    alt={`${item.itemName} - Image ${activeImageIndex + 1}`}
+                    fill
+                    priority
+                    sizes="(max-width: 640px) 100vw, 45vw"
+                    className="object-cover"
+                  />
+                ) : (
+                  <div className="flex h-full items-center justify-center">
+                    <Pizza size={64} className="text-[#c92f24]" />
+                  </div>
+                )}
               </div>
+
+              {/* Vertical Thumbnails on Desktop */}
+              {item.images?.length > 1 && (
+                <div className="flex gap-3 overflow-x-auto sm:w-20 sm:flex-col sm:overflow-x-visible md:w-24">
+                  {item.images.map((image, index) => (
+                    <button
+                      key={`${image}-${index}`}
+                      type="button"
+                      onClick={() => setActiveImageIndex(index)}
+                      aria-label={`View image ${index + 1}`}
+                      aria-pressed={activeImageIndex === index}
+                      className={`relative aspect-square w-20 shrink-0 overflow-hidden rounded-xl border-2 transition sm:w-full ${
+                        activeImageIndex === index
+                          ? "border-[#c92f24] ring-2 ring-[#c92f24]/20 dark:border-[#ffad65]"
+                          : "border-transparent opacity-75 hover:opacity-100"
+                      }`}
+                    >
+                      <Image
+                        src={image}
+                        alt={`${item.itemName} thumbnail ${index + 1}`}
+                        fill
+                        sizes="96px"
+                        className="object-cover"
+                      />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {item.images?.length > 1 && (
+              <p className="mt-3 text-center text-xs text-[#786f67] dark:text-[#c7b8a9]">
+                {activeImageIndex + 1} of {item.images.length} images
+              </p>
             )}
           </div>
 

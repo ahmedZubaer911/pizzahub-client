@@ -26,7 +26,7 @@ export default function AddMenuItemPage() {
   const [description, setDescription] = useState("");
   const [price, setPrice] = useState("");
   const [location, setLocation] = useState("");
-  const [image, setImage] = useState<File | null>(null);
+  const [images, setImages] = useState<File[]>([]);
   const [loading, setLoading] = useState(false);
   const [customCategory, setCustomCategory] = useState("");
 
@@ -47,13 +47,19 @@ export default function AddMenuItemPage() {
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    if (!image) {
-      toast.error("Please select a pizza image.");
+    if (images.length === 0) {
+      toast.error("Please select at least one image.");
       return;
     }
 
-    if (!["image/jpeg", "image/png", "image/webp"].includes(image.type)) {
-      toast.error("Only JPG, PNG, and WebP images are allowed.");
+    const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+
+    const invalidImage = images.find(
+      (image) => !allowedTypes.includes(image.type),
+    );
+
+    if (invalidImage) {
+      toast.error("Only JPG, PNG, and WEBP images are allowed.");
       return;
     }
 
@@ -78,27 +84,33 @@ export default function AddMenuItemPage() {
         return;
       }
 
-      // Upload image to ImgBB through our backend
-      const formData = new FormData();
-      formData.append("image", image);
+      // Upload all selected images to ImgBB
+      const imageURLs: string[] = [];
 
-      const uploadResponse = await fetch(`${API_URL}/api/upload/image`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-        body: formData,
-      });
+      for (const image of images) {
+        const formData = new FormData();
+        formData.append("image", image);
 
-      const uploadResult = await uploadResponse.json();
+        const uploadResponse = await fetch(`${API_URL}/api/upload/image`, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+          body: formData,
+        });
 
-      if (!uploadResponse.ok) {
-        throw new Error(uploadResult.message || "Image upload failed.");
+        const uploadResult = await uploadResponse.json();
+
+        if (!uploadResponse.ok || !uploadResult.data?.url) {
+          throw new Error(
+            uploadResult.message || `Failed to upload ${image.name}.`,
+          );
+        }
+
+        imageURLs.push(uploadResult.data.url);
       }
 
-      const imageURL = uploadResult.data.url;
-
-      // Submit the menu item
+      // Submit the menu item with all image URLs
       const response = await fetch(`${API_URL}/api/menu`, {
         method: "POST",
         headers: {
@@ -111,7 +123,7 @@ export default function AddMenuItemPage() {
           description: description.trim(),
           price: numericPrice,
           location: location.trim(),
-          images: [imageURL],
+          images: imageURLs,
         }),
       });
 
@@ -268,75 +280,129 @@ export default function AddMenuItemPage() {
           {/* Image */}
           <div>
             <label className="mb-2 block text-sm font-semibold text-[#29231f] dark:text-[#fffaf3]">
-              Pizza Image *
+              Pizza Images *
             </label>
 
             <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-[#e8cdb9] bg-[#fffaf3] px-5 py-9 text-center transition hover:border-[#c92f24] dark:border-[#51443a] dark:bg-[#211b18]">
-              {image ? (
-                <>
-                  <ImagePlus size={30} className="text-[#c92f24]" />
-                  <p className="mt-3 text-sm font-semibold text-[#29231f] dark:text-[#fffaf3]">
-                    {image.name}
-                  </p>
-                  <p className="mt-1 text-xs text-[#786f67] dark:text-[#c7b8a9]">
-                    {(image.size / (1024 * 1024)).toFixed(2)} MB
-                  </p>
-                </>
-              ) : (
-                <>
-                  <ImagePlus size={32} className="text-[#c92f24]" />
-                  <p className="mt-3 text-sm font-semibold text-[#29231f] dark:text-[#fffaf3]">
-                    Click to upload your pizza image
-                  </p>
-                  <p className="mt-1 text-xs text-[#786f67] dark:text-[#c7b8a9]">
-                    JPG, PNG or WebP · Maximum 5 MB
-                  </p>
-                </>
-              )}
+              <ImagePlus size={32} className="text-[#c92f24]" />
+
+              <p className="mt-3 text-sm font-semibold text-[#29231f] dark:text-[#fffaf3]">
+                Click to upload pizza images
+              </p>
+
+              <p className="mt-1 text-xs text-[#786f67] dark:text-[#c7b8a9]">
+                Select multiple JPG, PNG or WebP images · Maximum 5 MB each
+              </p>
 
               <input
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
+                multiple
                 className="hidden"
                 onChange={(e) => {
-                  const selectedImage = e.target.files?.[0];
+                  const selectedImages = Array.from(e.target.files || []);
+                  const allowedTypes = [
+                    "image/jpeg",
+                    "image/png",
+                    "image/webp",
+                  ];
 
-                  if (!selectedImage) return;
+                  const validImages: File[] = [];
 
-                  if (
-                    !["image/jpeg", "image/png", "image/webp"].includes(
-                      selectedImage.type,
-                    )
-                  ) {
-                    toast.error("Only JPG, PNG, and WebP images are allowed.");
-                    e.target.value = "";
-                    return;
+                  for (const selectedImage of selectedImages) {
+                    if (!allowedTypes.includes(selectedImage.type)) {
+                      toast.error(
+                        `${selectedImage.name}: Only JPG, PNG, and WebP are allowed.`,
+                      );
+                      continue;
+                    }
+
+                    if (selectedImage.size > 5 * 1024 * 1024) {
+                      toast.error(
+                        `${selectedImage.name}: Image size must be 5 MB or less.`,
+                      );
+                      continue;
+                    }
+
+                    validImages.push(selectedImage);
                   }
 
-                  if (selectedImage.size > 5 * 1024 * 1024) {
-                    toast.error("Image size must be 5 MB or less.");
-                    e.target.value = "";
-                    return;
+                  setImages((previous) => {
+                    const combinedImages = [...previous];
+
+                    for (const newImage of validImages) {
+                      const alreadySelected = combinedImages.some(
+                        (existingImage) =>
+                          existingImage.name === newImage.name &&
+                          existingImage.size === newImage.size &&
+                          existingImage.lastModified === newImage.lastModified,
+                      );
+
+                      if (!alreadySelected) {
+                        combinedImages.push(newImage);
+                      }
+                    }
+
+                    return combinedImages;
+                  });
+
+                  if (validImages.length > 0) {
+                    toast.success(
+                      `${validImages.length} image(s) selected successfully!`,
+                    );
                   }
 
-                  setImage(selectedImage);
-                  toast.success("Image selected successfully!");
+                  // Allow selecting the same files again if needed
+                  e.target.value = "";
                 }}
               />
             </label>
 
-            {image && (
-              <button
-                type="button"
-                onClick={() => {
-                  setImage(null);
-                  toast.info("Image removed.");
-                }}
-                className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-red-600 hover:text-red-700"
-              >
-                <X size={14} />
-                Remove image
-              </button>
+            {images.length > 0 && (
+              <div className="mt-4 space-y-2">
+                <p className="text-sm font-semibold text-[#29231f] dark:text-[#fffaf3]">
+                  Selected Images ({images.length})
+                </p>
+
+                {images.map((selectedImage, index) => (
+                  <div
+                    key={`${selectedImage.name}-${selectedImage.lastModified}-${index}`}
+                    className="flex items-center justify-between gap-3 rounded-xl border border-[#e8cdb9] bg-[#fffaf3] p-3 dark:border-[#51443a] dark:bg-[#211b18]"
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <ImagePlus
+                        size={20}
+                        className="shrink-0 text-[#c92f24]"
+                      />
+
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium text-[#29231f] dark:text-[#fffaf3]">
+                          {selectedImage.name}
+                        </p>
+
+                        <p className="text-xs text-[#786f67] dark:text-[#c7b8a9]">
+                          {(selectedImage.size / (1024 * 1024)).toFixed(2)} MB
+                        </p>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setImages((previous) =>
+                          previous.filter((_, i) => i !== index),
+                        );
+
+                        toast.info("Image removed.");
+                      }}
+                      className="shrink-0 text-red-600 transition hover:text-red-700"
+                      aria-label={`Remove ${selectedImage.name}`}
+                    >
+                      <X size={18} />
+                    </button>
+                  </div>
+                ))}
+              </div>
             )}
           </div>
 

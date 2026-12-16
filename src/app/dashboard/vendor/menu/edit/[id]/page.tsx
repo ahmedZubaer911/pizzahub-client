@@ -4,7 +4,7 @@ import { useEffect, useState, FormEvent, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowLeft, ImagePlus, Loader2, Save } from "lucide-react";
+import { ArrowLeft, ImagePlus, Loader2, Save, X } from "lucide-react";
 import { toast } from "sonner";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
@@ -44,15 +44,15 @@ function EditMenuContent() {
   const [description, setDescription] = useState("");
   const [price, setPrice] = useState("");
   const [location, setLocation] = useState("");
-  const [existingImage, setExistingImage] = useState("");
-  const [selectedImage, setSelectedImage] = useState<File | null>(null);
+  const [existingImages, setExistingImages] = useState<string[]>([]);
+  const [selectedImages, setSelectedImages] = useState<File[]>([]);
   const [originalData, setOriginalData] = useState({
     itemName: "",
     category: "",
     description: "",
     price: "",
     location: "",
-    image: "",
+    images: [] as string[],
   });
 
   // Get the vendor's JWT
@@ -102,7 +102,7 @@ function EditMenuContent() {
         setDescription(item.description);
         setPrice(String(item.price));
         setLocation(item.location);
-        setExistingImage(item.images?.[0] || "");
+        setExistingImages(item.images || []);
 
         setOriginalData({
           itemName: item.itemName,
@@ -110,7 +110,7 @@ function EditMenuContent() {
           description: item.description,
           price: String(item.price),
           location: item.location,
-          image: item.images?.[0] || "",
+          images: item.images || [],
         });
 
         if (categories.includes(item.category)) {
@@ -140,7 +140,8 @@ function EditMenuContent() {
     description.trim() !== originalData.description ||
     price !== originalData.price ||
     location.trim() !== originalData.location ||
-    selectedImage !== null;
+    JSON.stringify(existingImages) !== JSON.stringify(originalData.images) ||
+    selectedImages.length > 0;
 
   // Submit updated menu item
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -163,17 +164,22 @@ function EditMenuContent() {
       return;
     }
 
+    if (existingImages.length === 0 && selectedImages.length === 0) {
+      toast.warning("Please keep or select at least one menu item image.");
+      return;
+    }
+
     try {
       setSaving(true);
 
       const token = await getToken();
 
-      let imageUrl = existingImage;
+      // Keep existing images and upload newly selected images
+      const updatedImageURLs = [...existingImages];
 
-      // Upload a replacement image only if the vendor selected one
-      if (selectedImage) {
+      for (const image of selectedImages) {
         const formData = new FormData();
-        formData.append("image", selectedImage);
+        formData.append("image", image);
 
         const uploadResponse = await fetch(`${API_URL}/api/upload/image`, {
           method: "POST",
@@ -186,17 +192,15 @@ function EditMenuContent() {
         const uploadResult = await uploadResponse.json();
 
         if (!uploadResponse.ok || !uploadResult.data?.url) {
-          throw new Error(uploadResult.message || "Image upload failed.");
+          throw new Error(
+            uploadResult.message || `Failed to upload ${image.name}.`,
+          );
         }
 
-        imageUrl = uploadResult.data.url;
+        updatedImageURLs.push(uploadResult.data.url);
       }
 
-      if (!imageUrl) {
-        toast.warning("Please select a menu item image.");
-        return;
-      }
-
+      // Update the menu item
       const response = await fetch(`${API_URL}/api/menu/${id}`, {
         method: "PUT",
         headers: {
@@ -209,7 +213,7 @@ function EditMenuContent() {
           description: description.trim(),
           price: numericPrice,
           location: location.trim(),
-          images: [imageUrl],
+          images: updatedImageURLs,
         }),
       });
 
@@ -220,6 +224,7 @@ function EditMenuContent() {
       }
 
       toast.success("Menu item updated and submitted for approval!");
+
       router.push("/dashboard/vendor/menu");
       router.refresh();
     } catch (error) {
@@ -386,70 +391,181 @@ function EditMenuContent() {
             </div>
           </div>
 
-          {/* Current Image */}
+          {/* Menu Item Images */}
           <div>
             <label className="mb-2 block text-sm font-bold text-[#29231f] dark:text-[#fffaf3]">
-              Menu Item Image
+              Menu Item Images *
             </label>
 
-            {selectedImage ? (
-              <p className="mb-3 text-sm text-[#786f67] dark:text-[#c7b8a9]">
-                Selected replacement: {selectedImage.name}
-              </p>
-            ) : existingImage ? (
-              <div className="relative mb-4 h-52 w-full overflow-hidden rounded-xl">
-                <Image
-                  src={existingImage}
-                  alt="Current menu item"
-                  fill
-                  sizes="(max-width: 768px) 100vw, 768px"
-                  className="object-cover"
-                />
+            {/* Existing Images */}
+            {existingImages.length > 0 && (
+              <div className="mb-5">
+                <p className="mb-3 text-sm font-semibold text-[#786f67] dark:text-[#c7b8a9]">
+                  Current Images ({existingImages.length})
+                </p>
+
+                <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+                  {existingImages.map((image, index) => (
+                    <div
+                      key={`${image}-${index}`}
+                      className="relative overflow-hidden rounded-xl border border-[#eee2d5] dark:border-[#51443a]"
+                    >
+                      <div className="relative h-36 w-full">
+                        <Image
+                          src={image}
+                          alt={`Menu item image ${index + 1}`}
+                          fill
+                          sizes="(max-width: 640px) 50vw, 33vw"
+                          className="object-cover"
+                        />
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setExistingImages((previous) =>
+                            previous.filter((_, i) => i !== index),
+                          );
+                          toast.info("Image removed.");
+                        }}
+                        className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-red-600 text-white transition hover:bg-red-700"
+                        aria-label={`Remove image ${index + 1}`}
+                      >
+                        <X size={16} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
               </div>
-            ) : (
-              <p className="mb-3 text-sm text-[#786f67] dark:text-[#c7b8a9]">
-                No current image available.
-              </p>
             )}
 
-            <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-[#c92f24] bg-[#fffaf3] px-4 py-4 text-sm font-semibold text-[#c92f24] transition hover:bg-[#fff1df] dark:bg-[#211b18] dark:hover:bg-[#49372c]">
-              <ImagePlus size={18} />
-              {selectedImage ? "Choose Another Image" : "Replace Image"}
+            {/* Upload New Images */}
+            <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-[#e8cdb9] bg-[#fffaf3] px-5 py-8 text-center transition hover:border-[#c92f24] dark:border-[#51443a] dark:bg-[#211b18]">
+              <ImagePlus size={32} className="text-[#c92f24]" />
+
+              <p className="mt-3 text-sm font-semibold text-[#29231f] dark:text-[#fffaf3]">
+                Click to add more images
+              </p>
+
+              <p className="mt-1 text-xs text-[#786f67] dark:text-[#c7b8a9]">
+                Select multiple JPG, PNG or WebP images · Maximum 5 MB each
+              </p>
 
               <input
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
+                multiple
                 className="hidden"
                 onChange={(e) => {
-                  const file = e.target.files?.[0];
+                  const files = Array.from(e.target.files || []);
 
-                  if (!file) return;
+                  const allowedTypes = [
+                    "image/jpeg",
+                    "image/png",
+                    "image/webp",
+                  ];
 
-                  if (
-                    !["image/jpeg", "image/png", "image/webp"].includes(
-                      file.type,
-                    )
-                  ) {
-                    toast.error("Only JPG, PNG, and WebP images are allowed.");
-                    e.target.value = "";
-                    return;
+                  const validImages: File[] = [];
+
+                  for (const file of files) {
+                    if (!allowedTypes.includes(file.type)) {
+                      toast.error(
+                        `${file.name}: Only JPG, PNG, and WebP are allowed.`,
+                      );
+                      continue;
+                    }
+
+                    if (file.size > 5 * 1024 * 1024) {
+                      toast.error(
+                        `${file.name}: Image size must be 5 MB or less.`,
+                      );
+                      continue;
+                    }
+
+                    validImages.push(file);
                   }
 
-                  if (file.size > 5 * 1024 * 1024) {
-                    toast.error("Image size must be 5 MB or less.");
-                    e.target.value = "";
-                    return;
+                  setSelectedImages((previous) => {
+                    const combined = [...previous];
+
+                    for (const file of validImages) {
+                      const alreadySelected = combined.some(
+                        (existing) =>
+                          existing.name === file.name &&
+                          existing.size === file.size &&
+                          existing.lastModified === file.lastModified,
+                      );
+
+                      if (!alreadySelected) {
+                        combined.push(file);
+                      }
+                    }
+
+                    return combined;
+                  });
+
+                  if (validImages.length > 0) {
+                    toast.success(
+                      `${validImages.length} image(s) selected successfully!`,
+                    );
                   }
 
-                  setSelectedImage(file);
-                  toast.success("Replacement image selected successfully!");
+                  e.target.value = "";
                 }}
               />
             </label>
 
-            <p className="mt-2 text-xs text-[#786f67] dark:text-[#c7b8a9]">
-              Accepted formats: JPG, PNG, WebP. Maximum size: 5 MB. Leave
-              unchanged to keep the current image.
+            {/* Newly Selected Images */}
+            {selectedImages.length > 0 && (
+              <div className="mt-5 space-y-3">
+                <p className="text-sm font-semibold text-[#29231f] dark:text-[#fffaf3]">
+                  New Images ({selectedImages.length})
+                </p>
+
+                {selectedImages.map((image, index) => (
+                  <div
+                    key={`${image.name}-${image.lastModified}-${index}`}
+                    className="flex items-center justify-between gap-3 rounded-xl border border-[#eee2d5] bg-[#fffaf3] p-3 dark:border-[#51443a] dark:bg-[#211b18]"
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <ImagePlus
+                        size={20}
+                        className="shrink-0 text-[#c92f24]"
+                      />
+
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium text-[#29231f] dark:text-[#fffaf3]">
+                          {image.name}
+                        </p>
+
+                        <p className="text-xs text-[#786f67] dark:text-[#c7b8a9]">
+                          {(image.size / (1024 * 1024)).toFixed(2)} MB
+                        </p>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedImages((previous) =>
+                          previous.filter((_, i) => i !== index),
+                        );
+
+                        toast.info("Selected image removed.");
+                      }}
+                      className="shrink-0 text-red-600 transition hover:text-red-700"
+                      aria-label={`Remove ${image.name}`}
+                    >
+                      <X size={18} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <p className="mt-3 text-xs text-[#786f67] dark:text-[#c7b8a9]">
+              Remove unwanted current images or add new ones. At least one image
+              is required.
             </p>
           </div>
 
