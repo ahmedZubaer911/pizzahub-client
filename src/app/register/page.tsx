@@ -50,6 +50,7 @@ export default function RegisterPage() {
         name: name.trim(),
         email: email.trim(),
         password,
+        callbackURL: "/login",
         ...(role === "vendor" ? { businessName: businessName.trim() } : {}),
       });
 
@@ -57,10 +58,9 @@ export default function RegisterPage() {
         throw new Error(result.error.message || "Registration failed.");
       }
 
-      toast.success("Your PizzaHub account was created successfully!");
+      toast.success("Account created successfully! Please sign in.");
 
-      router.push("/");
-      router.refresh();
+      router.push("/login");
     } catch (err) {
       const message =
         err instanceof Error
