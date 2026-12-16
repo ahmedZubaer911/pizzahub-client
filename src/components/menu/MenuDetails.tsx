@@ -6,10 +6,9 @@ import Link from "next/link";
 import {
   ArrowLeft,
   MapPin,
-  Minus,
   Pizza,
-  Plus,
   ShoppingCart,
+  CreditCard,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import type { MenuItem } from "./MenuCard";
@@ -26,11 +25,10 @@ export default function MenuDetails({ id }: MenuDetailsProps) {
   const [item, setItem] = useState<MenuItem | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [quantity, setQuantity] = useState(1);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
 
   const { data: session, isPending } = authClient.useSession();
-  const { addToCart } = useCart();
+  const { addToCart, cart } = useCart();
   const router = useRouter();
 
   const user = session?.user as
@@ -59,7 +57,6 @@ export default function MenuDetails({ id }: MenuDetailsProps) {
 
         if (active) {
           setItem(result.data);
-          setQuantity(1);
           setActiveImageIndex(0);
         }
       } catch (err) {
@@ -89,17 +86,22 @@ export default function MenuDetails({ id }: MenuDetailsProps) {
   }, [isPending, session, router]);
 
   const isOwnItem = role === "vendor" && user?.id === item?.vendorId;
-
   const canOrder = role === "customer" && !isOwnItem;
 
+  const isInCart = cart.some((cartItem) => cartItem._id === item?._id);
+
+  // Add to Cart: Save the item for later.
+  const handleAddToCart = () => {
+    if (!item || !canOrder || isInCart) return;
+
+    addToCart(item);
+  };
+
+  // Checkout: Start an immediate order for this item.
   const handleCheckout = () => {
     if (!item || !canOrder) return;
 
-    for (let i = 0; i < quantity; i++) {
-      addToCart(item);
-    }
-
-    router.push("/checkout");
+    router.push(`/order-summary?itemId=${item._id}`);
   };
 
   if (isPending || (!session && !isPending) || loading) {
@@ -114,12 +116,15 @@ export default function MenuDetails({ id }: MenuDetailsProps) {
     return (
       <section className="flex min-h-[70vh] flex-col items-center justify-center bg-[#fffaf3] px-4 text-center dark:bg-[#211b18]">
         <Pizza size={48} className="text-[#c92f24] dark:text-[#ffad65]" />
+
         <h1 className="mt-5 text-2xl font-bold text-[#29231f] dark:text-[#fffaf3]">
           Menu Item Not Found
         </h1>
+
         <p className="mt-2 text-sm text-[#786f67] dark:text-[#c7b8a9]">
           {error || "This menu item may no longer be available."}
         </p>
+
         <Link
           href="/menu"
           className="mt-6 rounded-xl bg-[#c92f24] px-5 py-3 text-sm font-semibold text-white hover:bg-[#a9231b]"
@@ -164,7 +169,7 @@ export default function MenuDetails({ id }: MenuDetailsProps) {
                 )}
               </div>
 
-              {/* Vertical Thumbnails on Desktop */}
+              {/* Image Thumbnails */}
               {item.images?.length > 1 && (
                 <div className="flex gap-3 overflow-x-auto sm:w-20 sm:flex-col sm:overflow-x-visible md:w-24">
                   {item.images.map((image, index) => (
@@ -200,7 +205,7 @@ export default function MenuDetails({ id }: MenuDetailsProps) {
             )}
           </div>
 
-          {/* Details */}
+          {/* Menu Details */}
           <div className="flex flex-col justify-center p-6 sm:p-10">
             <span className="w-fit rounded-full bg-[#fff1df] px-4 py-2 text-xs font-bold text-[#c92f24] dark:bg-[#49372c] dark:text-[#ffad65]">
               {item.category}
@@ -224,49 +229,18 @@ export default function MenuDetails({ id }: MenuDetailsProps) {
 
             <div className="my-8 border-t border-[#eee2d5] dark:border-[#51443a]" />
 
-            <div className="flex items-center justify-between gap-4">
-              <div>
-                <p className="text-sm text-[#786f67] dark:text-[#c7b8a9]">
-                  Price
-                </p>
-                <p className="mt-1 text-3xl font-extrabold text-[#c92f24] dark:text-[#ffad65]">
-                  ৳{item.price}
-                </p>
-              </div>
+            {/* Price */}
+            <div>
+              <p className="text-sm text-[#786f67] dark:text-[#c7b8a9]">
+                Price
+              </p>
 
-              {canOrder && (
-                <div className="flex items-center gap-3 rounded-xl border border-[#eee2d5] p-2 dark:border-[#51443a]">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setQuantity((previous) => Math.max(1, previous - 1))
-                    }
-                    disabled={quantity <= 1}
-                    className="rounded-lg p-1.5 text-[#c92f24] transition hover:bg-[#fff1df] disabled:opacity-40 dark:hover:bg-[#49372c]"
-                    aria-label="Decrease quantity"
-                  >
-                    <Minus size={17} />
-                  </button>
-
-                  <span className="min-w-5 text-center font-bold text-[#29231f] dark:text-[#fffaf3]">
-                    {quantity}
-                  </span>
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setQuantity((previous) => Math.min(20, previous + 1))
-                    }
-                    disabled={quantity >= 20}
-                    className="rounded-lg p-1.5 text-[#c92f24] transition hover:bg-[#fff1df] disabled:opacity-40 dark:hover:bg-[#49372c]"
-                    aria-label="Increase quantity"
-                  >
-                    <Plus size={17} />
-                  </button>
-                </div>
-              )}
+              <p className="mt-1 text-3xl font-extrabold text-[#c92f24] dark:text-[#ffad65]">
+                ৳{item.price}
+              </p>
             </div>
 
+            {/* Customer Actions */}
             <div className="mt-8">
               {isPending ? (
                 <div className="h-12 w-full animate-pulse rounded-xl bg-[#eee2d5] dark:bg-[#51443a]" />
@@ -278,16 +252,7 @@ export default function MenuDetails({ id }: MenuDetailsProps) {
                   <ShoppingCart size={18} />
                   Sign In to Order
                 </Link>
-              ) : canOrder ? (
-                <button
-                  type="button"
-                  onClick={handleCheckout}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#c92f24] px-6 py-3.5 text-sm font-bold text-white transition hover:bg-[#a9231b]"
-                >
-                  <ShoppingCart size={18} />
-                  Proceed to Checkout · ৳{item.price * quantity}
-                </button>
-              ) : (
+              ) : !canOrder ? (
                 <div className="rounded-xl bg-[#fff1df] px-5 py-4 text-center text-sm font-semibold text-[#a9231b] dark:bg-[#49372c] dark:text-[#ffad65]">
                   {isOwnItem
                     ? "You cannot order from your own restaurant."
@@ -296,6 +261,29 @@ export default function MenuDetails({ id }: MenuDetailsProps) {
                       : role === "admin"
                         ? "Ordering is available for customer accounts only."
                         : "Ordering is unavailable for this account."}
+                </div>
+              ) : (
+                <div className="flex flex-col gap-3">
+                  {/* Add to Cart - Save for Later */}
+                  <button
+                    type="button"
+                    onClick={handleAddToCart}
+                    disabled={isInCart}
+                    className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-[#c92f24] px-6 py-3.5 text-sm font-bold text-[#c92f24] transition hover:bg-[#fff1df] disabled:cursor-not-allowed disabled:border-gray-400 disabled:text-gray-400 dark:border-[#ffad65] dark:text-[#ffad65] dark:hover:bg-[#49372c]"
+                  >
+                    <ShoppingCart size={18} />
+                    {isInCart ? "Already in Cart" : "Add to Cart"}
+                  </button>
+
+                  {/* Checkout - Immediate Order */}
+                  <button
+                    type="button"
+                    onClick={handleCheckout}
+                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#c92f24] px-6 py-3.5 text-sm font-bold text-white transition hover:bg-[#a9231b]"
+                  >
+                    <CreditCard size={18} />
+                    Checkout · ৳{item.price}
+                  </button>
                 </div>
               )}
             </div>

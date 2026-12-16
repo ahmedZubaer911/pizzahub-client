@@ -4,25 +4,27 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, CheckCircle2, Loader2, MapPin } from "lucide-react";
-import { useCart } from "@/context/CartContext";
 import { authClient } from "@/lib/auth-client";
 import { toast } from "sonner";
+import { useCart, type CartItem } from "@/context/CartContext";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
+const CHECKOUT_KEY = "pizzahub-checkout-items";
+
+interface CheckoutSelection {
+  menuItemId: string;
+  quantity: number;
+}
 
 export default function CheckoutPage() {
-  const { cart, cartCount, cartTotal, clearCart } = useCart();
-
   const router = useRouter();
   const { data: session, isPending } = authClient.useSession();
 
   const role = (session?.user as { role?: string } | undefined)?.role;
 
-  useEffect(() => {
-    if (!isPending && !session) {
-      router.replace("/login");
-    }
-  }, [isPending, session, router]);
+  const [directItems, setDirectItems] = useState<CartItem[]>([]);
+  const [isDirectCheckout, setIsDirectCheckout] = useState(false);
+  const [loadingDirectItems, setLoadingDirectItems] = useState(true);
 
   const [deliveryAddress, setDeliveryAddress] = useState("");
   const [deliveryDate, setDeliveryDate] = useState("");
@@ -30,6 +32,88 @@ export default function CheckoutPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [orderId, setOrderId] = useState("");
+  const { cart, clearCart } = useCart();
+
+  // Check whether the user came from Order Summary.
+  useEffect(() => {
+    const loadDirectCheckoutItems = async () => {
+      // Only load direct items when the URL explicitly says source=direct.
+      const params = new URLSearchParams(window.location.search);
+      const isDirect = params.get("source") === "direct";
+
+      if (!isDirect) {
+        setLoadingDirectItems(false);
+        return;
+      }
+
+      setIsDirectCheckout(true);
+
+      try {
+        const storedItems = sessionStorage.getItem(CHECKOUT_KEY);
+
+        if (!storedItems) {
+          throw new Error("Your selected checkout items were not found.");
+        }
+
+        const selections: CheckoutSelection[] = JSON.parse(storedItems);
+
+        if (!Array.isArray(selections) || selections.length === 0) {
+          throw new Error("No items were selected for direct checkout.");
+        }
+
+        const fetchedItems = await Promise.all(
+          selections.map(async (selection) => {
+            const response = await fetch(
+              `${API_URL}/api/menu/${selection.menuItemId}`,
+            );
+
+            const result = await response.json();
+
+            if (!response.ok || !result.data) {
+              throw new Error("Failed to load selected menu items.");
+            }
+
+            return {
+              ...result.data,
+              quantity: selection.quantity,
+            } as CartItem;
+          }),
+        );
+
+        setDirectItems(fetchedItems);
+      } catch (err) {
+        const errorMessage =
+          err instanceof Error
+            ? err.message
+            : "Could not load your selected items.";
+
+        setError(errorMessage);
+        toast.error(errorMessage);
+      } finally {
+        setLoadingDirectItems(false);
+      }
+    };
+
+    loadDirectCheckoutItems();
+  }, []);
+
+  useEffect(() => {
+    if (!isPending && !session) {
+      router.replace("/login");
+    }
+  }, [isPending, session, router]);
+
+  const checkoutItems = isDirectCheckout ? directItems : cart;
+
+  const checkoutCount = checkoutItems.reduce(
+    (total, item) => total + item.quantity,
+    0,
+  );
+
+  const checkoutTotal = checkoutItems.reduce(
+    (total, item) => total + item.price * item.quantity,
+    0,
+  );
 
   const formatPrice = (price: number) => `৳${price.toLocaleString("en-BD")}`;
 
@@ -47,8 +131,13 @@ export default function CheckoutPage() {
       return;
     }
 
-    if (cart.length === 0) {
-      const errorMessage = "Your cart is empty.";
+    if (loadingDirectItems) {
+      toast.warning("Please wait while your selected items are loading.");
+      return;
+    }
+
+    if (checkoutItems.length === 0) {
+      const errorMessage = "There are no items to checkout.";
       setError(errorMessage);
       toast.warning(errorMessage);
       return;
@@ -86,7 +175,7 @@ export default function CheckoutPage() {
       }
 
       const orderData = {
-        items: cart.map((item) => ({
+        items: checkoutItems.map((item) => ({
           menuItemId: item._id,
           quantity: item.quantity,
         })),
@@ -111,8 +200,13 @@ export default function CheckoutPage() {
         throw new Error(result.message || "Failed to place your order.");
       }
 
-      // Clear cart without showing a second success toast
-      clearCart(false);
+      if (isDirectCheckout) {
+        // Preserve the user's saved cart.
+        sessionStorage.removeItem(CHECKOUT_KEY);
+      } else {
+        // Clear only when the order came from the cart.
+        clearCart(false);
+      }
 
       setOrderId(result.data._id);
 
@@ -130,7 +224,7 @@ export default function CheckoutPage() {
     }
   };
 
-  if (isPending || (!session && !isPending)) {
+  if (isPending || (!session && !isPending) || loadingDirectItems) {
     return (
       <section className="flex min-h-[70vh] items-center justify-center bg-[#fffaf3] dark:bg-[#211b18]">
         <Loader2 className="animate-spin text-[#c92f24]" size={36} />
@@ -145,9 +239,11 @@ export default function CheckoutPage() {
           <h1 className="text-2xl font-bold text-[#29231f] dark:text-[#fffaf3]">
             Customer Access Only
           </h1>
+
           <p className="mt-3 text-[#786f67] dark:text-[#c7b8a9]">
             Only customers can place orders on PizzaHub.
           </p>
+
           <Link
             href="/menu"
             className="mt-6 inline-flex rounded-xl bg-[#c92f24] px-6 py-3 font-semibold text-white hover:bg-[#a9231b]"
@@ -179,6 +275,7 @@ export default function CheckoutPage() {
             <p className="text-xs text-[#786f67] dark:text-[#c7b8a9]">
               Your Order ID
             </p>
+
             <p className="mt-2 break-all font-semibold text-[#c92f24] dark:text-[#ffad65]">
               {orderId}
             </p>
@@ -195,25 +292,25 @@ export default function CheckoutPage() {
     );
   }
 
-  // Empty cart
-  if (cart.length === 0) {
+  // Empty checkout
+  if (checkoutItems.length === 0) {
     return (
       <section className="flex min-h-[70vh] items-center justify-center bg-[#fffaf3] px-4 dark:bg-[#211b18]">
         <div className="text-center">
           <h1 className="text-2xl font-bold text-[#29231f] dark:text-[#fffaf3]">
-            Your cart is empty
+            No items to checkout
           </h1>
 
           <p className="mt-3 text-[#786f67] dark:text-[#c7b8a9]">
-            Add some delicious items before checking out.
+            Please select some items before checking out.
           </p>
 
           <Link
-            href="/menu"
+            href={isDirectCheckout ? "/menu" : "/cart"}
             className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#c92f24] px-6 py-3 font-semibold text-white hover:bg-[#a9231b]"
           >
             <ArrowLeft size={17} />
-            Explore Menu
+            {isDirectCheckout ? "Explore Menu" : "Back to Cart"}
           </Link>
         </div>
       </section>
@@ -347,11 +444,11 @@ export default function CheckoutPage() {
               </h2>
 
               <p className="mt-1 text-sm text-[#786f67] dark:text-[#c7b8a9]">
-                {cartCount} {cartCount === 1 ? "item" : "items"}
+                {checkoutCount} {checkoutCount === 1 ? "item" : "items"}
               </p>
 
               <div className="my-5 space-y-4">
-                {cart.map((item) => (
+                {checkoutItems.map((item) => (
                   <div key={item._id} className="flex justify-between gap-3">
                     <div>
                       <p className="font-semibold text-[#29231f] dark:text-[#fffaf3]">
@@ -373,7 +470,7 @@ export default function CheckoutPage() {
               <div className="border-t border-[#eee2d5] pt-4 dark:border-[#51443a]">
                 <div className="flex justify-between text-sm text-[#786f67] dark:text-[#c7b8a9]">
                   <span>Subtotal</span>
-                  <span>{formatPrice(cartTotal)}</span>
+                  <span>{formatPrice(checkoutTotal)}</span>
                 </div>
 
                 <div className="mt-3 flex justify-between text-sm text-[#786f67] dark:text-[#c7b8a9]">
@@ -383,8 +480,9 @@ export default function CheckoutPage() {
 
                 <div className="mt-4 flex justify-between text-lg font-extrabold text-[#29231f] dark:text-[#fffaf3]">
                   <span>Order Total</span>
+
                   <span className="text-[#c92f24] dark:text-[#ffad65]">
-                    {formatPrice(cartTotal)}
+                    {formatPrice(checkoutTotal)}
                   </span>
                 </div>
               </div>
@@ -397,7 +495,7 @@ export default function CheckoutPage() {
 
               <button
                 type="submit"
-                disabled={loading}
+                disabled={loading || checkoutItems.length === 0}
                 className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-[#c92f24] px-5 py-3 font-semibold text-white transition hover:bg-[#a9231b] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {loading ? (

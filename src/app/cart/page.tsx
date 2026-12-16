@@ -107,7 +107,10 @@ export default function CartPage() {
                 className="flex flex-col gap-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900 sm:flex-row sm:items-center"
               >
                 {/* Item image */}
-                <div className="h-28 w-full shrink-0 overflow-hidden rounded-xl bg-gray-100 dark:bg-gray-800 sm:w-32">
+                <Link
+                  href={`/menu/${item._id}`}
+                  className="h-28 w-full shrink-0 overflow-hidden rounded-xl bg-gray-100 dark:bg-gray-800 sm:w-32"
+                >
                   {item.images?.[0] ? (
                     <Image
                       src={item.images[0]}
@@ -115,21 +118,24 @@ export default function CartPage() {
                       width={128}
                       height={112}
                       unoptimized
-                      className="h-full w-full object-cover"
+                      className="h-full w-full object-cover transition duration-300 hover:scale-105"
                     />
                   ) : (
                     <div className="flex h-full items-center justify-center text-gray-400">
                       <ShoppingCart size={32} />
                     </div>
                   )}
-                </div>
+                </Link>
 
                 {/* Item details */}
                 <div className="flex flex-1 flex-col justify-between gap-3 sm:flex-row sm:items-center">
                   <div>
-                    <h2 className="text-lg font-bold text-gray-900 dark:text-white">
+                    <Link
+                      href={`/menu/${item._id}`}
+                      className="text-lg font-bold text-gray-900 transition hover:text-orange-600 dark:text-white"
+                    >
                       {item.itemName}
-                    </h2>
+                    </Link>
 
                     <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
                       {item.category}
@@ -194,7 +200,7 @@ export default function CartPage() {
             <div className="flex justify-end">
               <button
                 type="button"
-                onClick={clearCart}
+                onClick={() => clearCart()}
                 className="text-sm font-medium text-red-500 transition hover:text-red-700"
               >
                 Clear Cart

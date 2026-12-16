@@ -61,7 +61,17 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [cart, isLoaded]);
 
   // Add item to cart
+
   const addToCart = (item: MenuItem) => {
+    // Check whether this item is already in the cart
+    const existingItem = cart.find((cartItem) => cartItem._id === item._id);
+
+    if (existingItem) {
+      toast.info("This item is already in your cart!");
+      return;
+    }
+
+    // Prevent mixing items from different vendors
     if (cart.length > 0 && cart[0].vendorId !== item.vendorId) {
       const confirmed = window.confirm(
         "Your cart contains items from another vendor. Replace your current cart?",
@@ -77,26 +87,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    const existingItem = cart.find((cartItem) => cartItem._id === item._id);
+    // Add the new item
+    setCart((previousCart) => [...previousCart, { ...item, quantity: 1 }]);
 
-    setCart((previousCart) => {
-      if (existingItem) {
-        return previousCart.map((cartItem) =>
-          cartItem._id === item._id
-            ? { ...cartItem, quantity: cartItem.quantity + 1 }
-            : cartItem,
-        );
-      }
-
-      return [...previousCart, { ...item, quantity: 1 }];
-    });
-
-    toast.success(
-      existingItem
-        ? `${item.itemName} quantity increased!`
-        : `${item.itemName} added to cart!`,
-    );
+    toast.success(`${item.itemName} added to cart!`);
   };
+
   // Update item quantity
   const updateQuantity = (id: string, quantity: number) => {
     if (quantity <= 0) {
