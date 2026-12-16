@@ -61,6 +61,11 @@ export default function Navbar() {
             icon: Store,
           },
           {
+            label: "Add Menu Item",
+            href: "/dashboard/vendor/menu/add",
+            icon: ShoppingBag,
+          },
+          {
             label: "Customer Orders",
             href: "/dashboard/vendor/orders",
             icon: ShoppingBag,
@@ -77,6 +82,26 @@ export default function Navbar() {
               label: "Admin Dashboard",
               href: "/dashboard/admin",
               icon: LayoutDashboard,
+            },
+            {
+              label: "Manage Users",
+              href: "/dashboard/admin/users",
+              icon: ShoppingBag,
+            },
+            {
+              label: "Menu Approvals",
+              href: "/dashboard/admin/menu",
+              icon: Store,
+            },
+            {
+              label: "Order Management",
+              href: "/dashboard/admin/orders",
+              icon: ShoppingBag,
+            },
+            {
+              label: "Transactions",
+              href: "/dashboard/admin/transactions",
+              icon: Crown,
             },
           ]
         : [
@@ -228,22 +253,15 @@ export default function Navbar() {
                     </span>
                   </div>
 
-                  {/* Dashboard Links */}
-                  {dashboardLinks.map((item) => {
-                    const Icon = item.icon;
-
-                    return (
-                      <Link
-                        key={item.href}
-                        href={item.href}
-                        onClick={() => setDropdownOpen(false)}
-                        className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-[#625951] transition hover:bg-[#fffaf3] hover:text-[#c92f24] dark:text-[#d1c5ba] dark:hover:bg-[#49372c] dark:hover:text-[#ffad65]"
-                      >
-                        <Icon size={17} />
-                        {item.label}
-                      </Link>
-                    );
-                  })}
+                  {/* Dashboard Link */}
+                  <Link
+                    href={dashboardLinks[0].href}
+                    onClick={() => setDropdownOpen(false)}
+                    className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-[#625951] transition hover:bg-[#fffaf3] hover:text-[#c92f24] dark:text-[#d1c5ba] dark:hover:bg-[#49372c] dark:hover:text-[#ffad65]"
+                  >
+                    <LayoutDashboard size={17} />
+                    Dashboard
+                  </Link>
 
                   <Link
                     href="/profile"
@@ -383,14 +401,16 @@ export default function Navbar() {
             </div>
           )}
 
-           { !isPending && user && (<Link
-            href="/profile"
-            onClick={closeMobileMenu}
-            className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-[#625951] transition hover:bg-[#fff1df] hover:text-[#c92f24] dark:text-[#d1c5ba] dark:hover:bg-[#49372c] dark:hover:text-[#ffad65]"
-          >
-            <LayoutDashboard size={17} />
-            Profile Settings
-          </Link>)}
+          {!isPending && user && (
+            <Link
+              href="/profile"
+              onClick={closeMobileMenu}
+              className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-[#625951] transition hover:bg-[#fff1df] hover:text-[#c92f24] dark:text-[#d1c5ba] dark:hover:bg-[#49372c] dark:hover:text-[#ffad65]"
+            >
+              <LayoutDashboard size={17} />
+              Profile Settings
+            </Link>
+          )}
 
           {/* Sign Out / Authentication */}
           {!isPending && user ? (
