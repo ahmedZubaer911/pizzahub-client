@@ -17,10 +17,12 @@ interface SubscriptionStatus {
   plan: string;
   expiresAt: string | null;
   isPremium: boolean;
+  cancelAtPeriodEnd: boolean;
 }
 
 export default function VendorSubscriptionPage() {
   const [loading, setLoading] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
   const [checkingStatus, setCheckingStatus] = useState(true);
   const [subscription, setSubscription] = useState<SubscriptionStatus | null>(
     null,
@@ -189,6 +191,63 @@ export default function VendorSubscriptionPage() {
     }
   };
 
+  const handleCancelSubscription = async () => {
+    if (cancelling) return;
+
+    const confirmed = window.confirm(
+      "Are you sure you want to cancel your Premium subscription? You will keep Premium access until your current billing period ends.",
+    );
+
+    if (!confirmed) return;
+
+    try {
+      setCancelling(true);
+
+      const { data, error } = await authClient.token();
+
+      if (error || !data?.token) {
+        throw new Error("Please log in again.");
+      }
+
+      const response = await fetch(
+        `${process.env.NEXT_PUBLIC_API_URL}/api/subscriptions/cancel`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${data.token}`,
+          },
+          credentials: "include",
+        },
+      );
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.message || "Could not cancel subscription.");
+      }
+
+      setSubscription((previous) =>
+        previous
+          ? {
+              ...previous,
+              cancelAtPeriodEnd: true,
+              expiresAt: result.expiresAt || previous.expiresAt,
+            }
+          : previous,
+      );
+
+      toast.success("Your subscription cancellation has been scheduled.");
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Could not cancel your subscription.",
+      );
+    } finally {
+      setCancelling(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-[#faf7f2] px-4 py-8 text-[#292321] dark:bg-[#171717] dark:text-[#f5eee6] sm:px-6 lg:px-8">
       <div className="mx-auto max-w-4xl space-y-8">
@@ -266,7 +325,9 @@ export default function VendorSubscriptionPage() {
 
                 {subscription.expiresAt && (
                   <p className="mt-2 text-xs text-green-700 dark:text-green-300">
-                    Next renewal / expiry date:{" "}
+                    {subscription.cancelAtPeriodEnd
+                      ? "Premium access ends on: "
+                      : "Next renewal / expiry date: "}
                     {new Date(subscription.expiresAt).toLocaleDateString(
                       "en-US",
                       {
@@ -276,6 +337,24 @@ export default function VendorSubscriptionPage() {
                       },
                     )}
                   </p>
+                )}
+
+                {subscription.cancelAtPeriodEnd ? (
+                  <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-300">
+                    Your subscription is scheduled to end at the end of your
+                    current billing period. You can continue using Premium until
+                    then.
+                  </div>
+                ) : (
+                  <button
+                    onClick={handleCancelSubscription}
+                    disabled={cancelling}
+                    className="mt-5 w-full rounded-xl border border-red-200 px-5 py-3 text-sm font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-red-900 dark:text-red-400 dark:hover:bg-red-950/30"
+                  >
+                    {cancelling
+                      ? "Scheduling cancellation..."
+                      : "Cancel Subscription"}
+                  </button>
                 )}
               </div>
             ) : (
